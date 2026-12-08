@@ -17,6 +17,7 @@
     android:layout_marginBottom="6dp"
     android:foreground="@drawable/outline_drawable"
     android:nextFocusRight="@id/download_button"
+    android:stateListAnimator="@animator/skia_press_soft"
     app:cardBackgroundColor="@color/transparent"
     app:cardElevation="0dp"
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    CloudStream Skia override of app/src/main/res/anim/pop_enter.xml (all screen changes).
+    Fade through: the new screen fades in and settles from 96% with a decelerating curve,
+    after the old one has mostly faded (upstream: linear 0.9 scale for both).
+-->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/skia_emphasized"
+    android:shareInterpolator="true">
+    <alpha
+        android:duration="220"
+        android:fromAlpha="0"
+        android:startOffset="70"
+        android:toAlpha="1" />
+    <scale
+        android:duration="320"
+        android:fromXScale="0.96"
+        android:fromYScale="0.96"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="1"
+        android:toYScale="1" />
+</set>

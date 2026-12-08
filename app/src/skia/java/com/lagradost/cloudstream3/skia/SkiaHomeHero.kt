@@ -30,6 +30,7 @@ object SkiaHomeHero {
     fun attach(root: View, pager: ViewPager2) {
         val dots = root.findViewById<LinearLayout>(R.id.skia_hero_dots) ?: return
         root.findViewById<View>(R.id.home_padding)?.let(::alignTopRow)
+        parallax(root, pager)
         val visible = Rect()
 
         val advance = object : Runnable {
@@ -127,5 +128,50 @@ object SkiaHomeHero {
             params.topMargin = top + row.resources.displayMetrics.density.roundToInt()
             row.layoutParams = params
         }
+    }
+
+    /**
+     * While Home scrolls, the hero artwork moves at a third of the speed (clipped by the hero
+     * frame) and the hero text and buttons fade out, as in Nuvio.
+     */
+    private fun parallax(root: View, pager: ViewPager2) {
+        val overlays = listOfNotNull(
+            root.findViewById<View>(R.id.home_preview_title_holder),
+            root.findViewById<View>(R.id.skia_hero_dots),
+        )
+
+        fun apply() {
+            val offset = (-root.top).coerceAtLeast(0).toFloat()
+            val fade = 1f - (offset / (root.height * 0.45f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+            val pages = pager.getChildAt(0) as? ViewGroup ?: return
+            for (i in 0 until pages.childCount) {
+                val page = pages.getChildAt(i)
+                page.findViewById<View>(R.id.home_scroll_preview)?.translationY = offset * 0.35f
+                (page.findViewById<View>(R.id.home_scroll_preview_title)?.parent as? View)
+                    ?.alpha = fade
+            }
+            overlays.forEach { it.alpha = fade }
+        }
+
+        val scrollListener = object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = apply()
+        }
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrolled(position: Int, offset: Float, offsetPixels: Int) = apply()
+        })
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            private var list: RecyclerView? = null
+            override fun onViewAttachedToWindow(v: View) {
+                list = generateSequence(v.parent) { it.parent }
+                    .filterIsInstance<RecyclerView>().firstOrNull()
+                list?.addOnScrollListener(scrollListener)
+                apply()
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                list?.removeOnScrollListener(scrollListener)
+                list = null
+            }
+        })
     }
 }

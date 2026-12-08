@@ -7,6 +7,7 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.animation.AnimationUtils
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.isVisible
@@ -34,6 +35,7 @@ object SkiaResultPage {
         if (swipe == null || result == null) return
         extendUnderStatusBar(swipe)
         fadeInTopBar(swipe, result)
+        revealContent(result)
         bookmarkButton(fragment, viewModel, swipe)
         moreMenu(viewModel, swipe)
     }
@@ -97,6 +99,11 @@ object SkiaResultPage {
             val start = artwork.height - 2 * barHeight
             val fraction = ((scroll.scrollY - start).toFloat() / barHeight).coerceIn(0f, 1f)
             background.alpha = (fraction * 255).toInt()
+            // Parallax: the artwork picture scrolls at 60% speed, clipped by its holder; the
+            // scrims over it stay, so its bottom keeps fading into the page.
+            if (scroll.scrollY < artwork.height) {
+                result.resultPosterBackground.translationY = scroll.scrollY * 0.4f
+            }
             if (title != null) {
                 val name = result.resultTitle.text
                 if (title.text != name) title.text = name
@@ -175,5 +182,32 @@ object SkiaResultPage {
                 item(swipe.resultRecommendationsBtt, R.string.recommendations_tooltip),
             ))
         }
+    }
+
+    /**
+     * The page content fades in and settles when loading finishes, instead of appearing at
+     * once (upstream only toggles result_finish_loading's visibility).
+     */
+    private fun revealContent(result: FragmentResultBinding) {
+        val content = result.resultFinishLoading
+        val shift = 16 * content.resources.displayMetrics.density
+        val tree = result.root.viewTreeObserver
+        val listener = object : ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                if (content.visibility != View.VISIBLE) return
+                if (result.root.viewTreeObserver.isAlive) {
+                    result.root.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                }
+                content.alpha = 0f
+                content.translationY = shift
+                content.animate().alpha(1f).translationY(0f).setDuration(360)
+                    .setInterpolator(
+                        AnimationUtils.loadInterpolator(
+                            content.context, R.interpolator.skia_emphasized
+                        )
+                    ).start()
+            }
+        }
+        if (content.visibility != View.VISIBLE) tree.addOnGlobalLayoutListener(listener)
     }
 }

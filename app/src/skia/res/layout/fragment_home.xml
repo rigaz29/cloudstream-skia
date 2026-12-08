@@ -224,7 +224,7 @@
         android:textSize="13sp"
         android:visibility="gone"
         android:elevation="0dp"
-        android:stateListAnimator="@null"
+        android:stateListAnimator="@animator/skia_press"
         app:backgroundTint="#8C0B0A0A"
         app:collapsedSize="44dp"
         app:icon="@drawable/ic_baseline_filter_list_24"

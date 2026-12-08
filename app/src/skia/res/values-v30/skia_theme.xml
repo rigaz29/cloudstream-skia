@@ -10,6 +10,7 @@
         <item name="android:windowBackground">?attr/primaryBlackBackground</item>
         <item name="autoCompleteTextViewStyle">@style/SkiaAutoComplete</item>
         <item name="android:autoCompleteTextViewStyle">@style/SkiaAutoComplete</item>
+        <item name="cardViewStyle">@style/SkiaCardView</item>
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:statusBarColor">@color/transparent</item>
     </style>
