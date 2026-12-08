@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    CloudStream Skia override of app/src/main/res/layout/search_history_footer.xml.
+    A centered pill instead of a full-width square bar.
+-->
+<com.google.android.material.button.MaterialButton 
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/search_clear_call_history"
+    style="@style/BlackButton"
+    android:layout_width="wrap_content"
+    android:layout_height="44dp"
+    android:layout_gravity="center_horizontal|bottom"
+    android:layout_marginTop="12dp"
+    android:layout_marginBottom="12dp"
+    android:paddingStart="18dp"
+    android:paddingEnd="20dp"
+    android:text="@string/clear_history"
+    android:textSize="14sp"
+    app:cornerRadius="22dp"
+    app:iconSize="18dp"
+    app:icon="@drawable/delete_all" />

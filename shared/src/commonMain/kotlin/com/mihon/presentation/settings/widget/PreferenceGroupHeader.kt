@@ -20,9 +20,9 @@ fun PreferenceGroupHeader(title: String) {
     ) {
         Text(
             text = title,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = com.lagradost.cloudstream4.skia.SkiaTheme.groupHeaderColor, // Skia hook
             modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
-            style = MaterialTheme.typography.bodyMedium,
+            style = com.lagradost.cloudstream4.skia.SkiaTheme.groupHeaderStyle, // Skia hook
         )
     }
 }

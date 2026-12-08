@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    CloudStream Skia override of app/src/main/res/drawable/storage_bar_right_box.xml: the free/not downloaded part
+    of the storage bars is a faint track instead of a bright grey.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#3DFFFFFF" />
+    <corners android:radius="@dimen/storage_radius" />
+</shape>

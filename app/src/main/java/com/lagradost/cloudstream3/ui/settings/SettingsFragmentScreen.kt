@@ -472,7 +472,7 @@ object SettingsFragmentScreen : Screen {
                     )
                 },
         ) {
-            ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+            ProvideTextStyle(com.lagradost.cloudstream4.skia.SkiaTheme.footerStyle) { // Skia hook
                 Text(text = BuildConfig.VERSION_NAME)
                 if (commitHash != "") {
                     Text("•")

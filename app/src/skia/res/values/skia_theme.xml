@@ -187,6 +187,45 @@
         <item name="android:windowExitAnimation">@anim/skia_panel_out</item>
     </style>
 
+    <!-- Settings page toolbars -->
+    <style name="SkiaToolbarTitle" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="fontFamily">@font/google_sans</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <!--
+        Filter chips (search types, home source types, library): pills in the app font.
+        Chip text is drawn by ChipDrawable from android:textAppearance, so fontFamily alone
+        (upstream) does not reach it.
+    -->
+    <style name="ChipFilled" parent="@style/Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_color</item>
+        <item name="chipStrokeColor">@color/white_transparent_toggle</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipCornerRadius">18dp</item>
+        <item name="textColor">@color/chip_color_text</item>
+        <item name="android:textColor">@color/chip_color_text</item>
+        <item name="android:textAppearance">@style/SkiaChipText</item>
+        <item name="checkedIconTint">@color/chip_color_text</item>
+        <item name="fontFamily">@font/google_sans</item>
+        <item name="chipIconTint">@color/chip_color_text</item>
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="android:tag">@string/tv_no_focus_tag</item>
+        <item name="chipMinTouchTargetSize">0dp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="android:stateListAnimator">@animator/skia_press</item>
+    </style>
+
+    <style name="SkiaChipText" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="fontFamily">@font/google_sans</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <!-- Extended FABs (home source, details bookmark, library sort, random) -->
     <style name="ExtendedFloatingActionButton">
         <item name="elevation">0dp</item>

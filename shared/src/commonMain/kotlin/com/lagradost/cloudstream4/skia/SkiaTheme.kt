@@ -88,12 +88,36 @@ object SkiaTheme {
         out
     }
 
+    /** Settings group headers (PreferenceGroupHeader): accent, semibold. */
+    val groupHeaderColor: Color
+        @Composable get() = androidx.compose.material3.MaterialTheme.colorScheme.primary
+
+    val groupHeaderStyle: androidx.compose.ui.text.TextStyle
+        @Composable get() = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+            fontWeight = FontWeight.W700,
+            letterSpacing = androidx.compose.ui.unit.TextUnit(0.02f, androidx.compose.ui.unit.TextUnitType.Em),
+        )
+
+    /** Small muted footer lines (version line at the bottom of Settings). */
+    val footerStyle: androidx.compose.ui.text.TextStyle
+        @Composable get() = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
     /** Readable text on the primary color and Skia outlines for the Material 3 roles. */
     fun material(scheme: ColorScheme): ColorScheme {
         val onPrimary = if (scheme.primary.luminance() > 0.3f) onAccent else Color.White
         val isDark = scheme.background.luminance() < 0.5f
         return if (isDark) {
-            scheme.copy(onPrimary = onPrimary, outline = line, outlineVariant = line)
+            // surface = page color: top app bars (Settings pages) sit on the page instead of
+            // a lighter band; Material 3 gives them a surface container color once scrolled.
+            scheme.copy(
+                onPrimary = onPrimary,
+                outline = line,
+                outlineVariant = line,
+                surface = scheme.background,
+                surfaceContainer = surface,
+            )
         } else {
             scheme.copy(onPrimary = onPrimary)
         }
