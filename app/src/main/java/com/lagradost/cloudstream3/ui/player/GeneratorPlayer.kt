@@ -1440,6 +1440,7 @@ class GeneratorPlayer : FullScreenPlayer() {
                 val trackDialog = Dialog(ctx, R.style.DialogFullscreenPlayer)
                 this.selectTrackDialog = trackDialog
                 trackDialog.setContentView(binding.root)
+                com.lagradost.cloudstream3.skia.SkiaPlayer.sidePanel(trackDialog, binding.root) // Skia hook
                 trackDialog.show()
 
                 fixSystemBarsPadding(binding.root)

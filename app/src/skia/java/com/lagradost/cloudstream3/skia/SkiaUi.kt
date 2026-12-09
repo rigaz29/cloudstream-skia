@@ -1,5 +1,7 @@
 package com.lagradost.cloudstream3.skia
 
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.TextUtils
 import android.util.TypedValue
@@ -8,7 +10,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
 import androidx.core.view.updateLayoutParams
@@ -117,6 +121,62 @@ object SkiaUi {
 
         binding.root.findViewById<DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)
             ?.let(::styleTimeBar)
+        stylePlayerOverlays(binding)
+    }
+
+    /**
+     * Player pieces that sit straight on the video get a backing, so they read over bright
+     * scenes: the buffering spinner, the volume/brightness levels, the lone Lock button while
+     * the controls are locked. The episode list panel gets the side panel's round corners.
+     */
+    private fun stylePlayerOverlays(binding: PlayerCustomLayoutBinding) {
+        val res = binding.root.resources
+        fun dp(value: Int) = (value * res.displayMetrics.density).toInt()
+
+        binding.playerBuffering.apply {
+            setBackgroundResource(R.drawable.skia_scrim_circle)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+        }
+
+        // Wider level rails (the rail itself is the Skia progress_drawable_vertical) and the
+        // icons above them in a round backing.
+        listOf(
+            binding.playerProgressbarLeftLevel1, binding.playerProgressbarLeftLevel2,
+            binding.playerProgressbarRightLevel1, binding.playerProgressbarRightLevel2,
+        ).forEach { bar -> bar.updateLayoutParams { width = dp(10) } }
+        // The boost part above 100% is upstream's orange; use the accent.
+        val accent = ColorStateList.valueOf(
+            TypedValue().also {
+                binding.root.context.theme.resolveAttribute(R.attr.colorPrimary, it, true)
+            }.data
+        )
+        binding.playerProgressbarLeftLevel2.progressTintList = accent
+        binding.playerProgressbarRightLevel2.progressTintList = accent
+        listOf(binding.playerProgressbarLeftIcon, binding.playerProgressbarRightIcon).forEach {
+            it.setBackgroundResource(R.drawable.skia_scrim_circle)
+            it.setPadding(dp(9), dp(9), dp(9), dp(9))
+        }
+
+        binding.playerEpisodeOverlay.apply {
+            val radius = dp(16).toFloat()
+            background = GradientDrawable().apply {
+                setColor(ContextCompat.getColor(context, R.color.skia_ground))
+                cornerRadii = floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
+            }
+            clipToOutline = true
+        }
+
+        // While locked, upstream hides every bottom button except Lock.
+        val lock = binding.playerLock
+        val backing = ColorStateList.valueOf(0x990B0A0A.toInt())
+        val none = ColorStateList.valueOf(0)
+        lock.viewTreeObserver.addOnGlobalLayoutListener {
+            val locked = !binding.playerLockHolder.isVisible
+            val wanted = if (locked) backing else none
+            if (lock.backgroundTintList?.defaultColor != wanted.defaultColor) {
+                lock.backgroundTintList = wanted
+            }
+        }
     }
 
     /**
