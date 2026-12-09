@@ -33,7 +33,9 @@ object SkiaSearchStatus {
             if (!show || progress == null) return@observe
 
             val res = status.root.resources
-            status.skiaSearchStatusText.text = if (progress.done) {
+            status.skiaSearchStatusText.text = if (progress.done && progress.withResults == 0) {
+                res.getQuantityString(R.plurals.skia_search_none, progress.total, progress.total)
+            } else if (progress.done) {
                 res.getQuantityString(R.plurals.skia_search_done, progress.total, progress.withResults, progress.total)
             } else {
                 res.getQuantityString(R.plurals.skia_search_progress, progress.total, progress.answered, progress.total)

@@ -18,6 +18,7 @@
         tools:src="@drawable/example_poster" />
 
     <View
+        android:id="@+id/skia_hero_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/skia_hero_scrim" />
@@ -82,8 +83,9 @@
             android:ellipsize="end"
             android:fontFamily="@font/google_sans"
             android:gravity="center"
+            android:alpha="0.85"
             android:singleLine="true"
-            android:textColor="#D9FFFFFF"
+            android:textColor="?attr/white"
             android:textSize="13sp"
             android:textStyle="bold"
             tools:text="Action • Drama • Fantasy" />

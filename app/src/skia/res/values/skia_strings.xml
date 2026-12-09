@@ -18,6 +18,10 @@
         <item quantity="one">%1$d of %2$d source answered</item>
         <item quantity="other">%1$d of %2$d sources answered</item>
     </plurals>
+    <plurals name="skia_search_none">
+        <item quantity="one">No results from %1$d source. Check your connection or try other words.</item>
+        <item quantity="other">No results from %1$d sources. Check your connection or try other words.</item>
+    </plurals>
     <plurals name="skia_search_done">
         <item quantity="one">Results from %1$d of %2$d source</item>
         <item quantity="other">Results from %1$d of %2$d sources</item>

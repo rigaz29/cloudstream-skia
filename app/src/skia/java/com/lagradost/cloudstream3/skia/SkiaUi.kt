@@ -166,6 +166,22 @@ object SkiaUi {
             clipToOutline = true
         }
 
+        // Skip opening/ending (and its auto-skip countdown): a white pill like the primary
+        // buttons, as wide as its text ("Skip Opening (5)" no longer cut off at 150dp).
+        binding.skipChapterButton.apply {
+            updateLayoutParams { width = ViewGroup.LayoutParams.WRAP_CONTENT }
+            minWidth = dp(150)
+            minimumWidth = dp(150)
+            setPadding(dp(18), paddingTop, dp(20), paddingBottom)
+            cornerRadius = dp(20)
+            backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.skia_text)
+            )
+            setTextColor(ContextCompat.getColor(context, R.color.skia_ground))
+            stateListAnimator = android.animation.AnimatorInflater
+                .loadStateListAnimator(context, R.animator.skia_press)
+        }
+
         // While locked, upstream hides every bottom button except Lock.
         val lock = binding.playerLock
         val backing = ColorStateList.valueOf(0x990B0A0A.toInt())

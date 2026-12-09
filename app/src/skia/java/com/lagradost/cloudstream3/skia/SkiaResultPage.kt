@@ -144,8 +144,9 @@ object SkiaResultPage {
             button.setImageResource(
                 if (saved) R.drawable.ic_baseline_bookmark_24 else R.drawable.ic_baseline_add_24
             )
+            // White on the dark glass circle in every theme; accent once saved.
             button.imageTintList = ColorStateList.valueOf(
-                color(button, if (saved) R.attr.colorPrimary else R.attr.white)
+                if (saved) color(button, R.attr.colorPrimary) else android.graphics.Color.WHITE
             )
             button.contentDescription = button.context.getString(
                 if (saved) type.stringRes else R.string.action_add_to_bookmarks

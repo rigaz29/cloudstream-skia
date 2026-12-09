@@ -119,7 +119,7 @@ object SkiaTheme {
                 surfaceContainer = surface,
             )
         } else {
-            scheme.copy(onPrimary = onPrimary)
+            scheme.copy(onPrimary = onPrimary, surface = scheme.background)
         }
     }
 }

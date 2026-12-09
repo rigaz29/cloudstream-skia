@@ -151,7 +151,7 @@
         <item name="android:maxLines">1</item>
         <item name="android:textSize">1sp</item>
         <item name="android:textColor">@color/transparent</item>
-        <item name="drawableTint">?attr/white</item>
+        <item name="drawableTint">@color/white</item>
     </style>
 
     <!--

@@ -6,9 +6,12 @@
     <string name="skia_source_type_video">File video</string>
     <string name="skia_source_type_file">File unduhan</string>
     <plurals name="skia_search_progress">
-        <item quantity="other">%1$d dari %2$d sumber menjawab</item>
+        <item quantity="other">%1$d dari %2$d sumber sudah menjawab</item>
+    </plurals>
+    <plurals name="skia_search_none">
+        <item quantity="other">Tidak ada hasil dari %1$d sumber. Periksa koneksi atau coba kata lain.</item>
     </plurals>
     <plurals name="skia_search_done">
-        <item quantity="other">Hasil dari %1$d dari %2$d sumber</item>
+        <item quantity="other">%1$d dari %2$d sumber memberi hasil</item>
     </plurals>
 </resources>

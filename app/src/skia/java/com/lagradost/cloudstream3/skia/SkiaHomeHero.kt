@@ -31,6 +31,7 @@ object SkiaHomeHero {
         val dots = root.findViewById<LinearLayout>(R.id.skia_hero_dots) ?: return
         root.findViewById<View>(R.id.home_padding)?.let(::alignTopRow)
         parallax(root, pager)
+        themeScrims(pager)
         val visible = Rect()
 
         val advance = object : Runnable {
@@ -172,6 +173,36 @@ object SkiaHomeHero {
                 list?.removeOnScrollListener(scrollListener)
                 list = null
             }
+        })
+    }
+
+    /**
+     * The hero scrims fade into the page color of the current theme (the XML drawables are the
+     * dark default; in light themes a fixed dark fade would leave a grey band behind the
+     * title). Applied to every hero page as it is attached.
+     */
+    private fun themeScrims(pager: ViewPager2) {
+        val pages = pager.getChildAt(0) as? RecyclerView ?: return
+        val value = android.util.TypedValue()
+        pager.context.theme.resolveAttribute(R.attr.primaryBlackBackground, value, true)
+        val rgb = value.data and 0x00FFFFFF
+        fun alpha(a: Int) = (a shl 24) or rgb
+        val top = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
+
+        pages.addOnChildAttachStateChangeListener(object :
+            RecyclerView.OnChildAttachStateChangeListener {
+            override fun onChildViewAttachedToWindow(view: View) {
+                view.findViewById<View>(R.id.title_shadow)?.background =
+                    android.graphics.drawable.GradientDrawable(
+                        top, intArrayOf(alpha(0), alpha(0xA6), alpha(0xFF))
+                    )
+                view.findViewById<View>(R.id.skia_hero_scrim)?.background =
+                    android.graphics.drawable.GradientDrawable(
+                        top, intArrayOf(alpha(0x05), alpha(0x2E), alpha(0xB3))
+                    )
+            }
+
+            override fun onChildViewDetachedFromWindow(view: View) = Unit
         })
     }
 }

@@ -127,7 +127,7 @@
                 android:nextFocusRight="@id/result_mini_sync"
                 android:padding="10dp"
                 android:src="@drawable/ic_baseline_arrow_back_24"
-                app:tint="?attr/white" />
+                app:tint="@color/white" />
 
             <ImageView
                 android:id="@+id/result_mini_sync"
@@ -142,7 +142,7 @@
                 android:padding="10dp"
                 android:src="@drawable/bookmark_star_24px"
                 android:visibility="gone"
-                app:tint="?attr/white" />
+                app:tint="@color/white" />
         </LinearLayout>
 
         <!-- Skia: page title, fades in once the artwork scrolls away (SkiaResultPage) -->
@@ -178,7 +178,7 @@
                 android:background="@drawable/skia_glass_circle"
                 android:mediaRouteTypes="user"
                 android:visibility="gone"
-                app:mediaRouteButtonTint="?attr/white" />
+                app:mediaRouteButtonTint="@color/white" />
 
             <ImageView
                 android:id="@+id/skia_bookmark_button"
@@ -191,7 +191,7 @@
                 android:padding="9dp"
                 android:src="@drawable/ic_baseline_add_24"
                 android:visibility="gone"
-                app:tint="?attr/white"
+                app:tint="@color/white"
                 tools:visibility="visible" />
 
             <ImageView
@@ -204,7 +204,7 @@
                 android:contentDescription="@string/skia_more_actions"
                 android:padding="9dp"
                 android:src="@drawable/ic_baseline_more_vert_24"
-                app:tint="?attr/white" />
+                app:tint="@color/white" />
 
             <!-- Skia: upstream's page actions, kept for their state and click handlers. The more
                  button lists the visible ones in a menu (SkiaResultPage). -->
@@ -228,7 +228,7 @@
                     android:src="@drawable/baseline_notifications_none_24"
                     android:tooltipText="@string/subscribe_tooltip"
                     android:visibility="gone"
-                    app:tint="?attr/white"
+                    app:tint="@color/white"
                     tools:visibility="visible" />
 
                 <ImageView
@@ -245,7 +245,7 @@
                     android:padding="11dp"
                     android:src="@drawable/ic_baseline_favorite_border_24"
                     android:tooltipText="@string/action_add_to_favorites"
-                    app:tint="?attr/white" />
+                    app:tint="@color/white" />
 
                 <ImageView
                     android:id="@+id/result_share"
@@ -262,7 +262,7 @@
                     android:padding="11dp"
                     android:src="@drawable/ic_outline_share_24"
                     android:tooltipText="@string/result_share"
-                    app:tint="?attr/white" />
+                    app:tint="@color/white" />
 
                 <ImageView
                     android:id="@+id/result_open_in_browser"
@@ -279,7 +279,7 @@
                     android:padding="11dp"
                     android:src="@drawable/ic_baseline_public_24"
                     android:tooltipText="@string/result_open_in_browser"
-                    app:tint="?attr/white" />
+                    app:tint="@color/white" />
 
                 <ImageView
                     android:id="@+id/result_search"
@@ -296,7 +296,7 @@
                     android:padding="10dp"
                     android:src="@drawable/search_icon"
                     android:tooltipText="@string/result_search_tooltip"
-                    app:tint="?attr/white" />
+                    app:tint="@color/white" />
 
                 <ImageView
                     android:id="@+id/result_recommendations_btt"
@@ -313,7 +313,7 @@
                     android:src="@drawable/baseline_list_alt_24"
                     android:tooltipText="@string/recommendations_tooltip"
                     android:visibility="gone"
-                    app:tint="?attr/white"
+                    app:tint="@color/white"
                     tools:visibility="visible" />
             </FrameLayout>
         </LinearLayout>

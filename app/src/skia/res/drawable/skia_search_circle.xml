@@ -14,6 +14,6 @@
     <item
         android:width="20dp"
         android:height="20dp"
-        android:drawable="@drawable/search_icon"
+        android:drawable="@drawable/skia_search_icon_white"
         android:gravity="center" />
 </layer-list>
