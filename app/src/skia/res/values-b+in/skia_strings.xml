@@ -14,4 +14,8 @@
     <plurals name="skia_search_done">
         <item quantity="other">%1$d dari %2$d sumber memberi hasil</item>
     </plurals>
+    <!-- Home without any content -->
+    <string name="skia_home_blank">Sumber ini tidak memberi konten apa pun.</string>
+    <string name="skia_home_offline">Tidak ada koneksi internet.</string>
+    <string name="skia_try_again">Coba lagi</string>
 </resources>

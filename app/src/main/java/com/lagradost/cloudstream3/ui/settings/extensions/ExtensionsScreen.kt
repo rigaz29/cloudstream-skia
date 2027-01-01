@@ -1613,7 +1613,7 @@ object ExtensionsScreen : Screen {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .then(com.lagradost.cloudstream3.skia.SkiaPanel.modifier()) // Skia hook
                 .clickable(
                     enabled = isLayout(PHONE),
                     onClick = {

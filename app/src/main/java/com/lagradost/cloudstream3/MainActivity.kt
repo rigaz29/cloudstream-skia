@@ -762,7 +762,7 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         val destinationId = item.itemId
 
         // Check if we are already at the selected destination
-        if (navController.currentDestination?.id == destinationId) return false
+        if (navController.currentDestination?.id == destinationId) return false.also { if (destinationId == R.id.navigation_home) com.lagradost.cloudstream3.skia.SkiaHome.reselect() } // Skia hook
 
         // Make all nav buttons focus on this specific view when nextFocusRightId
         val targetView = when (destinationId) {

@@ -7,10 +7,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -66,12 +68,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,15 +84,16 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.ui.WatchType
 import com.lagradost.cloudstream3.ui.home.HomeScreen
 import com.lagradost.cloudstream3.ui.settings.SettingsProvidersScreen.toStringRes
-import com.lagradost.cloudstream4.compose.EMULATOR
+import com.lagradost.cloudstream3.utils.AppContextUtils.isNetworkAvailable
 import com.lagradost.cloudstream4.compose.ImmutableSearchResponse
 import com.lagradost.cloudstream4.compose.ImmutableWatchEpisode
 import com.lagradost.cloudstream4.compose.PHONE
 import com.lagradost.cloudstream4.compose.SearchResponseAction
 import com.lagradost.cloudstream4.compose.SearchResponseOperation
-import com.lagradost.cloudstream4.state.SearchableData
+import com.lagradost.cloudstream4.compose.SingleSelectDialog
 import com.lagradost.cloudstream4.compose.isLayout
 import com.lagradost.cloudstream4.compose.loading
 import com.lagradost.cloudstream4.rememberAccountData
@@ -97,10 +103,10 @@ import com.lagradost.cloudstream4.viewmodels.HomeState
 import com.lagradost.cloudstream4.viewmodels.ImmutableHero
 import com.mihon.presentation.settings.collectAsState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlin.math.absoluteValue
 import kotlin.math.ceil
 import kotlin.math.min
-import kotlin.uuid.Uuid
 
 /**
  * Skia look for the phone layout of upstream's Compose Home (HomeScreen.Content): an immersive
@@ -116,12 +122,19 @@ object SkiaHome {
     private const val ADVANCE_LIMIT = 10
     private const val MAX_DOTS = 7
 
+    private val reselected = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The Home tab was tapped while Home is open: go back to the top. */
+    fun reselect() {
+        reselected.tryEmit(Unit)
+    }
+
     private val glass = Color(0x8C0B0A0A)
     private val hairline = Color(0x2EFFFFFF)
 
     /** The phone Home draws its own hero in the header item (see [Top]). */
     @Composable
-    fun phoneHero(): Boolean = isLayout(PHONE or EMULATOR)
+    fun phoneHero(): Boolean = isLayout(PHONE)
 
     /** Phone: no top padding, the hero runs under the status bar. */
     @Composable
@@ -155,6 +168,7 @@ object SkiaHome {
             ) {
                 HomeScreen.PhoneHeader(state, onAction = onAction)
                 SourcePill(state, onAction, Modifier.padding(top = 12.dp, bottom = 8.dp))
+                if (isBlank(state)) BlankNotice(onRetry = { onAction(HomeAction.Reload) })
             }
             return
         }
@@ -175,8 +189,7 @@ object SkiaHome {
                 BottomFade()
             } else {
                 HeroPager(
-                    row = state.hero,
-                    popupOpen = state.popup != null,
+                    state = state,
                     listState = listState,
                     onAction = onAction
                 )
@@ -201,6 +214,52 @@ object SkiaHome {
             ) {
                 HomeScreen.PhoneHeader(state, onAction = onAction)
                 SourcePill(state, onAction, Modifier.padding(top = 12.dp))
+            }
+        }
+    }
+
+    /** The source answered without any content, or did not answer at all. */
+    private fun isBlank(state: HomeState): Boolean =
+        !state.isLoading && state.activeApi != null && state.hero.sorted.isEmpty() &&
+                state.rows.data.values.all { !it.isLoading && it.items.isEmpty() }
+
+    @Composable
+    private fun BlankNotice(onRetry: () -> Unit) {
+        val online = LocalContext.current.isNetworkAvailable()
+        val source = remember { MutableInteractionSource() }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp, vertical = 24.dp)
+        ) {
+            Text(
+                text = stringResource(
+                    if (online) R.string.skia_home_blank else R.string.skia_home_offline
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(16.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .scale(pressScale(source))
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.onBackground)
+                    .clickable(interactionSource = source, indication = null, role = Role.Button) {
+                        onRetry()
+                    }
+                    .padding(horizontal = 28.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.skia_try_again),
+                    color = MaterialTheme.colorScheme.background,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
     }
@@ -237,11 +296,11 @@ object SkiaHome {
 
     @Composable
     private fun HeroPager(
-        row: SearchableData<Uuid, ImmutableHero>,
-        popupOpen: Boolean,
+        state: HomeState,
         listState: LazyListState,
         onAction: (HomeAction) -> Unit,
     ) {
+        val row = state.hero
         val pagerState = rememberPagerState(initialPage = 0) { row.sorted.size }
 
         // Heroes load lazily: ask for the current one and its neighbours (as upstream does).
@@ -252,9 +311,11 @@ object SkiaHome {
             }
         }
 
-        // Stays put behind an open popup and while Home is scrolled.
-        LaunchedEffect(pagerState, popupOpen) {
-            if (popupOpen) return@LaunchedEffect
+        // Stays put while Home is scrolled, and behind any sheet or dialog: those are windows
+        // of their own and take the focus.
+        val focused = LocalWindowInfo.current.isWindowFocused
+        LaunchedEffect(pagerState, focused) {
+            if (!focused) return@LaunchedEffect
             while (true) {
                 delay(ADVANCE_MS)
                 val count = min(pagerState.pageCount, ADVANCE_LIMIT)
@@ -269,7 +330,7 @@ object SkiaHome {
         Box(Modifier.fillMaxSize()) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 val hero = row.sorted.getOrNull(page)?.let { row[it] } ?: return@HorizontalPager
-                HeroPage(hero, page, pagerState, listState, onAction)
+                HeroPage(hero, state, page, pagerState, listState, onAction)
             }
             Dots(
                 current = pagerState.currentPage,
@@ -284,6 +345,7 @@ object SkiaHome {
     @Composable
     private fun HeroPage(
         hero: ImmutableHero,
+        state: HomeState,
         page: Int,
         pagerState: PagerState,
         listState: LazyListState,
@@ -315,7 +377,12 @@ object SkiaHome {
                             translationY = listState.firstVisibleItemScrollOffset * 0.35f
                         }
                     }
-                    .clickable(role = Role.Image) { act(SearchResponseOperation.Open) }
+                    .combinedClickable(
+                        role = Role.Image,
+                        onClickLabel = stringResource(R.string.home_more_info),
+                        onLongClick = { act(SearchResponseOperation.Metadata) },
+                        onClick = { act(SearchResponseOperation.Open) }
+                    )
             )
             BottomFade()
 
@@ -336,10 +403,7 @@ object SkiaHome {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    RoundButton(
-                        icon = R.drawable.ic_baseline_add_24,
-                        label = stringResource(R.string.action_add_to_bookmarks),
-                    ) { act(SearchResponseOperation.Metadata) }
+                    BookmarkButton(response, state, onAction)
                     PlayPill { act(SearchResponseOperation.Play) }
                     RoundButton(
                         icon = R.drawable.ic_outline_info_24,
@@ -388,7 +452,10 @@ object SkiaHome {
 
     @Composable
     private fun Meta(response: ImmutableSearchResponse) {
-        val parts = buildList {
+        val style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+        val separator = "  •  "
+        val facts = buildList {
+            response.score?.toStringNull(minScore = 0.1, maxScore = 10)?.let { add("★ $it") }
             response.type?.let { add(stringResource(it.toStringRes())) }
             response.year?.let { add(it.toString()) }
             val episodes = response.episodes.maxOfOrNull { it.value }
@@ -401,18 +468,33 @@ object SkiaHome {
                 // Live streams report a duration of zero.
                 else -> response.duration?.takeIf { it.isPositive() }?.let { add(it.toString()) }
             }
-            addAll(response.tags.take(3))
+            response.contentRating?.takeIf { it.isNotBlank() }?.let { add(it) }
         }
-        if (parts.isEmpty()) return
-        Text(
-            text = parts.joinToString("  •  "),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+        if (facts.isEmpty() && response.tags.isEmpty()) return
+
+        // Tags only as far as they fit whole: a cut-off tag says nothing.
+        val measurer = rememberTextMeasurer()
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val width = constraints.maxWidth
+            val text = remember(facts, response.tags, width, style) {
+                response.tags.take(3).fold(facts.joinToString(separator)) { line, tag ->
+                    val longer = if (line.isEmpty()) tag else line + separator + tag
+                    if (measurer.measure(longer, style, maxLines = 1).size.width <= width) {
+                        longer
+                    } else {
+                        line
+                    }
+                }
+            }
+            Text(
+                text = text,
+                style = style,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 
     @Composable
@@ -459,7 +541,12 @@ object SkiaHome {
     }
 
     @Composable
-    private fun RoundButton(icon: Int, label: String, onClick: () -> Unit) {
+    private fun RoundButton(
+        icon: Int,
+        label: String,
+        tint: Color = Color.White,
+        onClick: () -> Unit,
+    ) {
         val source = remember { MutableInteractionSource() }
         Box(
             contentAlignment = Alignment.Center,
@@ -476,8 +563,47 @@ object SkiaHome {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = label,
-                tint = Color.White,
+                tint = tint,
                 modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+
+    /** "+", or an accent bookmark once the title is in the library; opens the status picker. */
+    @Composable
+    private fun BookmarkButton(
+        response: ImmutableSearchResponse,
+        state: HomeState,
+        onAction: (HomeAction) -> Unit,
+    ) {
+        val id = response.id ?: return
+        val status = state.bookmarks[state.accountIndex]?.data?.get(id)?.bookmark
+            ?: WatchType.NONE.internalId
+        val saved = status != WatchType.NONE.internalId
+        var picking by remember(id) { mutableStateOf(false) }
+
+        RoundButton(
+            icon = if (saved) R.drawable.ic_baseline_bookmark_24 else R.drawable.ic_baseline_add_24,
+            label = stringResource(
+                if (saved) HomeScreen.bookmarkString(status) else R.string.action_add_to_bookmarks
+            ),
+            tint = if (saved) MaterialTheme.colorScheme.primary else Color.White,
+        ) { picking = true }
+
+        if (picking) {
+            SingleSelectDialog(
+                dismiss = { picking = false },
+                title = stringResource(R.string.action_add_to_bookmarks),
+                entries = WatchType.entries.associate {
+                    it.internalId to stringResource(HomeScreen.bookmarkString(it.internalId))
+                },
+                selectedKey = status,
+                confirm = { key ->
+                    onAction(HomeAction.SetBookmark(response = response.copy(bookmark = key)))
+                    picking = false
+                },
+                confirmText = stringResource(R.string.ok),
+                dismissText = stringResource(R.string.cancel),
             )
         }
     }
@@ -557,6 +683,9 @@ object SkiaHome {
                 !hasHero || listState.firstVisibleItemIndex > 0 ||
                         listState.firstVisibleItemScrollOffset > 200
             }
+        }
+        LaunchedEffect(listState) {
+            reselected.collect { listState.animateScrollToItem(0) }
         }
         StatusBarIcons(overPage = overPage, lightPage = page.luminance() > 0.5f)
         Column(

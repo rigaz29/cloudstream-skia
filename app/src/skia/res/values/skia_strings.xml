@@ -26,4 +26,8 @@
         <item quantity="one">Results from %1$d of %2$d source</item>
         <item quantity="other">Results from %1$d of %2$d sources</item>
     </plurals>
+    <!-- Home without any content -->
+    <string name="skia_home_blank">This source returned no content.</string>
+    <string name="skia_home_offline">No internet connection.</string>
+    <string name="skia_try_again">Try again</string>
 </resources>
