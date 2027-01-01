@@ -526,9 +526,9 @@ fun SearchResponseItem(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(50.dp)
+                    .heightIn(com.lagradost.cloudstream4.skia.SkiaTheme.cardTitleHeight) // Skia hook
                     .padding(horizontal = MaterialTheme.padding.extraSmall),
-                contentAlignment = Alignment.Center
+                contentAlignment = com.lagradost.cloudstream4.skia.SkiaTheme.cardTitleBox // Skia hook
             ) {
                 if (customText != null) {
                     customText()
@@ -537,8 +537,8 @@ fun SearchResponseItem(
                         text = response.name,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 2,
-                        textAlign = TextAlign.Center,
+                        maxLines = com.lagradost.cloudstream4.skia.SkiaTheme.CARD_TITLE_LINES, // Skia hook
+                        textAlign = com.lagradost.cloudstream4.skia.SkiaTheme.cardTitleAlign, // Skia hook
                         overflow = TextOverflow.Ellipsis
                     )
                 }

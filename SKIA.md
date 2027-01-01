@@ -29,9 +29,16 @@ resource with the same name without editing the upstream file:
   must keep every view id and view type the upstream Kotlin code binds, otherwise the screen
   fails to inflate.
 - Do not add view ids to layouts whose binding upstream also applies to a TV variant
-  (`fragment_home`, `fragment_search`, `fragment_library`, `activity_main`,
+  (`fragment_search`, `fragment_library`, `activity_main`,
   `player_custom_layout`): the TV layout would miss the id and fail to bind. Add such views
   at runtime from fork code instead (see `SkiaSearchStatus`).
+
+## Compose screens
+
+Home is Compose upstream (`ui/home/HomeScreen.kt`). The phone look lives in `SkiaHome.kt`
+(hero, header, source pill, status bar scrim, continue watching footer), called from hooks in
+`HomeScreen.kt`. Colors, shapes and poster titles come from `SkiaTheme.kt` in the shared module.
+Every entry point checks the layout first, so TV keeps the upstream screen.
 
 ## Hooks in upstream files
 

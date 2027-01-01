@@ -10,6 +10,7 @@ import android.view.ViewTreeObserver
 import android.view.animation.AnimationUtils
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -34,7 +35,7 @@ object SkiaResultPage {
         SkiaSeasonPills.attach(fragment, viewModel, result)
         if (swipe == null || result == null) return
         extendUnderStatusBar(swipe)
-        fadeInTopBar(swipe, result)
+        fadeInTopBar(fragment, swipe, result)
         revealContent(result)
         bookmarkButton(fragment, viewModel, swipe)
         moreMenu(viewModel, swipe)
@@ -84,7 +85,12 @@ object SkiaResultPage {
      * The top bar floats over the artwork without a background. Once the artwork scrolls
      * away, fade in the page color behind it, and the page title with it.
      */
-    private fun fadeInTopBar(swipe: FragmentResultSwipeBinding, result: FragmentResultBinding) {
+    private fun fadeInTopBar(
+        fragment: Fragment,
+        swipe: FragmentResultSwipeBinding,
+        result: FragmentResultBinding,
+    ) {
+        val window = fragment.activity?.window
         val bar = swipe.resultTopBar
         val title = swipe.root.findViewById<TextView>(R.id.skia_top_title)
         val scroll = result.resultScroll
@@ -93,12 +99,16 @@ object SkiaResultPage {
             alpha = 0
         }
         bar.background = background
+        val lightPage = ColorUtils.calculateLuminance(background.color) > 0.5
 
         fun update() {
             val barHeight = bar.height.takeIf { it > 0 } ?: return
             val start = artwork.height - 2 * barHeight
             val fraction = ((scroll.scrollY - start).toFloat() / barHeight).coerceIn(0f, 1f)
             background.alpha = (fraction * 255).toInt()
+            if (window != null) {
+                SkiaStatusIcons.set(window, bar, dark = lightPage && fraction > 0.5f)
+            }
             // Parallax: the artwork picture scrolls at 60% speed, clipped by its holder; the
             // scrims over it stay, so its bottom keeps fading into the page.
             if (scroll.scrollY < artwork.height) {
@@ -118,6 +128,7 @@ object SkiaResultPage {
             override fun onViewDetachedFromWindow(v: View) {
                 v.viewTreeObserver.removeOnScrollChangedListener(listener)
                 v.removeOnAttachStateChangeListener(this)
+                if (window != null) SkiaStatusIcons.release(window, bar, lightPage)
             }
         })
         bar.post { update() }

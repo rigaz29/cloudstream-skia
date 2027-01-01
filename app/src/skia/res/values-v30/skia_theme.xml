@@ -13,5 +13,7 @@
         <item name="cardViewStyle">@style/SkiaCardView</item>
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:statusBarColor">@color/transparent</item>
+        <!-- Without the grey band, light themes need dark status bar icons -->
+        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
     </style>
 </resources>

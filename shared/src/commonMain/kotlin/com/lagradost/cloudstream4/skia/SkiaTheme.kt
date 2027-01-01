@@ -52,6 +52,15 @@ object SkiaTheme {
             Font(Res.font.plus_jakarta_sans_extra_bold, weight = FontWeight.W800, style = FontStyle.Normal),
         )
 
+    /** Poster and card corners (upstream RoundedShape is 10 dp). */
+    val cornerRadius = 12.dp
+
+    /** Titles under posters: one line, start aligned, close to the poster. */
+    const val CARD_TITLE_LINES = 1
+    val cardTitleAlign = androidx.compose.ui.text.style.TextAlign.Start
+    val cardTitleBox = androidx.compose.ui.BiasAlignment(-1f, 0f)
+    val cardTitleHeight = 32.dp
+
     val shapes = Shapes(
         extraSmall = RoundedCornerShape(8.dp),
         small = RoundedCornerShape(12.dp),

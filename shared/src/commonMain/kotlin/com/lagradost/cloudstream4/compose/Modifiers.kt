@@ -31,7 +31,7 @@ fun Modifier.ripple(
 )*/
 
 // no dimens.xml allowed in compose :/
-fun RoundedShape() = RoundedCornerShape(10.dp)
+fun RoundedShape() = RoundedCornerShape(com.lagradost.cloudstream4.skia.SkiaTheme.cornerRadius) // Skia hook
 
 fun Modifier.rounded(): Modifier =
     clip(RoundedShape())

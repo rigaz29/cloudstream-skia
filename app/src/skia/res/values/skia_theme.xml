@@ -64,19 +64,6 @@
 
     <dimen name="skia_search_height">52dp</dimen>
 
-    <!-- Home source pill: distance below the status bar (level with the header buttons) -->
-    <dimen name="skia_home_pill_offset">4dp</dimen>
-
-    <!-- Home hero (Nuvio-like): height, artwork fade, logo box, distances from the bottom -->
-    <dimen name="skia_hero_height">540dp</dimen>
-    <dimen name="skia_hero_fade_height">260dp</dimen>
-    <dimen name="skia_hero_logo_width">250dp</dimen>
-    <dimen name="skia_hero_logo_height">96dp</dimen>
-    <dimen name="skia_hero_button">52dp</dimen>
-    <dimen name="skia_hero_buttons_bottom">34dp</dimen>
-    <dimen name="skia_hero_dots_bottom">14dp</dimen>
-    <dimen name="skia_hero_text_bottom">104dp</dimen>
-
     <!-- Details page -->
     <dimen name="skia_result_artwork_height">300dp</dimen>
     <dimen name="skia_primary_button_height">52dp</dimen>
@@ -131,27 +118,6 @@
         <item name="android:textColor">?attr/textColor</item>
         <item name="rippleColor">@color/black_button_ripple</item>
         <item name="android:stateListAnimator">@animator/skia_press</item>
-    </style>
-
-    <!--
-        Round icon button beside the hero Play pill. Upstream binds these as TextViews with a
-        top drawable and a label; the label is drawn transparent and 1sp so only the icon shows.
-    -->
-    <style name="SkiaHeroCircle">
-        <item name="android:layout_width">@dimen/skia_hero_button</item>
-        <item name="android:layout_height">@dimen/skia_hero_button</item>
-        <item name="android:layout_gravity">center</item>
-        <item name="android:background">@drawable/skia_hero_circle</item>
-        <item name="android:stateListAnimator">@animator/skia_press</item>
-        <item name="android:gravity">center_horizontal|top</item>
-        <item name="android:paddingTop">14dp</item>
-        <item name="android:paddingBottom">0dp</item>
-        <item name="android:drawablePadding">0dp</item>
-        <item name="android:includeFontPadding">false</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:textSize">1sp</item>
-        <item name="android:textColor">@color/transparent</item>
-        <item name="drawableTint">@color/white</item>
     </style>
 
     <!--

@@ -1376,7 +1376,7 @@ object HomeScreen : Screen {
             contentWindowInsets = contentWindowInsets,
             floatingActionButton = {
                 if (isLayout(PHONE)) {
-                    FloatingActionButton(state = state, onAction = onAction, expanded = fabExpanded)
+                    com.lagradost.cloudstream3.skia.SkiaHome.Fab(state = state, onAction = onAction) // Skia hook
                 }
             }
         ) { contentPadding ->
@@ -1440,10 +1440,10 @@ object HomeScreen : Screen {
                     )
                 }
 
-                LazyColumn(contentPadding = contentPadding, state = lazyListState) {
+                LazyColumn(contentPadding = com.lagradost.cloudstream3.skia.SkiaHome.listPadding(contentPadding), state = lazyListState) { // Skia hook
                     item("header") {
                         if (isLayout(PHONE)) {
-                            PhoneHeader(state, onAction = onAction)
+                            com.lagradost.cloudstream3.skia.SkiaHome.Top(state, onAction, lazyListState) // Skia hook
                         } else {
                             TvHeader(state, onAction = onAction)
                         }
@@ -1474,7 +1474,7 @@ object HomeScreen : Screen {
                     }
                     item("hero") {
                         val heroEnabled by settings.home.heroEnabled.collectAsState()
-                        if (heroEnabled) {
+                        if (heroEnabled && !com.lagradost.cloudstream3.skia.SkiaHome.phoneHero()) { // Skia hook
                             Spacer(Modifier.height(MaterialTheme.padding.medium))
                             if (isLayout(PHONE or EMULATOR)) {
                                 if (state.isLoading) {
@@ -1550,6 +1550,7 @@ object HomeScreen : Screen {
                     }
                 }
 
+                com.lagradost.cloudstream3.skia.SkiaHome.StatusBarScrim(lazyListState, state) // Skia hook
                 state.popup?.let { popup ->
                     ResponsePopup(popup = popup, onAction = onAction)
                 }
@@ -2611,6 +2612,7 @@ object HomeScreen : Screen {
         rowExpanded: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
         onAction: (HomeAction) -> Unit,
     ) {
+        if (com.lagradost.cloudstream3.skia.SkiaHome.hideRow(row.isLoading, row.items.isEmpty())) return // Skia hook
         PhoneRow(
             rowExpanded = rowExpanded,
             rowName = row.name,
@@ -2744,7 +2746,7 @@ object HomeScreen : Screen {
                                     .focusOutline(),
                                 bottomContent = response.watchEpisode?.let { watchEpisode ->
                                     {
-                                        CustomText(
+                                        com.lagradost.cloudstream3.skia.SkiaHome.ResumeText( // Skia hook
                                             response = response,
                                             watchEpisode = watchEpisode
                                         )
@@ -2861,7 +2863,7 @@ object HomeScreen : Screen {
                                 .animateItem(),
                             bottomContent = response.watchEpisode?.let { watchEpisode ->
                                 {
-                                    CustomText(
+                                    com.lagradost.cloudstream3.skia.SkiaHome.ResumeText( // Skia hook
                                         response = response,
                                         watchEpisode = watchEpisode
                                     )

@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.doOnAttach
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.media3.ui.DefaultTimeBar
@@ -23,7 +22,6 @@ import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.databinding.PlayerCustomLayoutBinding
 import com.lagradost.cloudstream3.ui.settings.Globals.PHONE
 import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
-import com.lagradost.cloudstream3.utils.UIHelper.getStatusBarHeight
 
 /**
  * CloudStream Skia UI helpers that upstream code calls through one-line hooks
@@ -230,20 +228,5 @@ object SkiaUi {
             override fun onScrubStop(timeBar: TimeBar, position: Long, canceled: Boolean) =
                 setBarHeight(4f)
         })
-    }
-
-    fun placeHomeSourcePill(pill: View) {
-        // Window insets are not dispatched to this view (a parent consumes them), so read the
-        // window's own insets once attached. The status_bar_height resource is not reliable:
-        // on devices with a cutout the real status bar is taller, and a pill placed from the
-        // resource ends up partly under the status bar, where the system takes the touches.
-        val offset = pill.resources.getDimensionPixelSize(R.dimen.skia_home_pill_offset)
-        fun place() {
-            val top = ViewCompat.getRootWindowInsets(pill)
-                ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top
-                ?: pill.context.getStatusBarHeight()
-            pill.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = top + offset }
-        }
-        if (pill.isAttachedToWindow) place() else pill.doOnAttach { place() }
     }
 }
