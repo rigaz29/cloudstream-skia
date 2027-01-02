@@ -2,9 +2,6 @@
 <resources>
     <string name="skia_app_name" translatable="false">CloudStream Skia</string>
 
-    <!-- Details page top bar -->
-    <string name="skia_more_actions">More actions</string>
-
     <!-- Continue watching: time left on a poster -->
     <string name="skia_time_left_minutes">%d min left</string>
     <string name="skia_time_left_hours">%1$d h %2$d min left</string>
@@ -32,4 +29,9 @@
     <string name="skia_try_again">Try again</string>
     <string name="skia_see_all">See all</string>
     <string name="skia_edit_home">Edit Home</string>
+    <!-- Details page action row -->
+    <string name="skia_save">Save</string>
+    <string name="skia_saved">Saved</string>
+    <string name="skia_favorite">Favorite</string>
+    <string name="skia_more">More</string>
 </resources>

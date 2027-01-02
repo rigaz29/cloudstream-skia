@@ -51,8 +51,10 @@ it changes:
   details or hold it to save the title.
 - **Navigation:** a floating bottom bar with labels. The icon at the top left of Home changes
   the source, edits Home or reloads; hold it to go straight to the source list.
-- **Details page:** taller artwork with floating round buttons, a larger title, season pills
-  instead of a season dialog, and episode rows with larger thumbnails.
+- **Details page:** taller artwork with the logo or title on it, facts as chips, and a play
+  button tinted to match right below. Save, favorite, subscribe and share sit in one row, the
+  rest is under More. Season pills replace the season dialog, and episode rows have larger
+  thumbnails.
 - **Player:** the title on the left with the source and resolution in a pill, round backings
   for the center controls, and a source list that shows the quality, stream type and origin
   of every link.

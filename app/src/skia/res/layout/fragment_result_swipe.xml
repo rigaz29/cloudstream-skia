@@ -71,8 +71,8 @@
             android:layout_gravity="bottom"
             android:orientation="vertical">
 
-            <!-- Skia: the bookmark FAB stays for upstream's state and click handler; the top bar
-                 shows it as a round button (SkiaResultPage) -->
+            <!-- Skia: the bookmark FAB stays for upstream's state and click handler; the action
+                 row shows it as "Save" (SkiaResultPage) -->
             <FrameLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -152,7 +152,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
             android:layout_marginStart="56dp"
-            android:layout_marginEnd="150dp"
+            android:layout_marginEnd="64dp"
             android:alpha="0"
             android:ellipsize="end"
             android:fontFamily="@font/google_sans"
@@ -166,7 +166,6 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/skia_icon_button"
             android:layout_gravity="center_vertical|end"
-            android:animateLayoutChanges="true"
             android:gravity="end|center_vertical">
 
             <androidx.mediarouter.app.MediaRouteButton
@@ -180,34 +179,8 @@
                 android:visibility="gone"
                 app:mediaRouteButtonTint="@color/white" />
 
-            <ImageView
-                android:id="@+id/skia_bookmark_button"
-                android:layout_width="@dimen/skia_icon_button"
-                android:layout_height="@dimen/skia_icon_button"
-                android:layout_gravity="end|center_vertical"
-                android:layout_marginStart="@dimen/skia_icon_gap"
-                android:background="@drawable/skia_glass_circle"
-                android:contentDescription="@string/action_add_to_bookmarks"
-                android:padding="9dp"
-                android:src="@drawable/ic_baseline_add_24"
-                android:visibility="gone"
-                app:tint="@color/white"
-                tools:visibility="visible" />
-
-            <ImageView
-                android:id="@+id/skia_more_button"
-                android:layout_width="@dimen/skia_icon_button"
-                android:layout_height="@dimen/skia_icon_button"
-                android:layout_gravity="end|center_vertical"
-                android:layout_marginStart="@dimen/skia_icon_gap"
-                android:background="@drawable/skia_glass_circle"
-                android:contentDescription="@string/skia_more_actions"
-                android:padding="9dp"
-                android:src="@drawable/ic_baseline_more_vert_24"
-                app:tint="@color/white" />
-
-            <!-- Skia: upstream's page actions, kept for their state and click handlers. The more
-                 button lists the visible ones in a menu (SkiaResultPage). -->
+            <!-- Skia: upstream's page actions, kept for their state and click handlers. The
+                 action row below the title runs them (SkiaResultPage). -->
             <FrameLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="skia_more_actions">Aksi lainnya</string>
     <string name="skia_time_left_minutes">Sisa %d mnt</string>
     <string name="skia_time_left_hours">Sisa %1$d j %2$d mnt</string>
     <string name="skia_source_type_video">File video</string>
@@ -20,4 +19,9 @@
     <string name="skia_try_again">Coba lagi</string>
     <string name="skia_see_all">Lihat semua</string>
     <string name="skia_edit_home">Atur Beranda</string>
+    <!-- Details page action row -->
+    <string name="skia_save">Simpan</string>
+    <string name="skia_saved">Tersimpan</string>
+    <string name="skia_favorite">Favorit</string>
+    <string name="skia_more">Lainnya</string>
 </resources>

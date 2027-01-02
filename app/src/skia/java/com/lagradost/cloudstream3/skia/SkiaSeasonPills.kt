@@ -1,6 +1,7 @@
 package com.lagradost.cloudstream3.skia
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,8 +24,13 @@ import com.lagradost.cloudstream3.ui.result.ResultViewModel2
  * so it runs after them for the same update.
  */
 object SkiaSeasonPills {
-    fun attach(fragment: Fragment, viewModel: ResultViewModel2, binding: FragmentResultBinding?) {
-        val list = binding?.skiaSeasonPills ?: return
+    /** Returns the setter for the color of the current season's pill. */
+    fun attach(
+        fragment: Fragment,
+        viewModel: ResultViewModel2,
+        binding: FragmentResultBinding?,
+    ): (Int?) -> Unit {
+        val list = binding?.skiaSeasonPills ?: return {}
         val seasonButton = binding.resultSeasonButton
         val adapter = Adapter { season -> viewModel.changeSeason(season) }
         list.adapter = adapter
@@ -46,11 +52,20 @@ object SkiaSeasonPills {
         viewModel.selectedSeason.observe(owner) {
             if (list.isVisible) seasonButton.isGone = true
         }
+        return adapter::tint
     }
 
     private class Adapter(val onPick: (Int) -> Unit) : RecyclerView.Adapter<Adapter.Holder>() {
         private var items: List<Pair<String, Int>> = emptyList()
         private var selected = -1
+        private var tint: Int? = null
+
+        /** Color of the selected pill; null keeps the plain text color. */
+        fun tint(color: Int?) {
+            if (tint == color) return
+            tint = color
+            if (selected in items.indices) notifyItemChanged(selected)
+        }
 
         class Holder(val text: TextView) : RecyclerView.ViewHolder(text)
 
@@ -79,6 +94,8 @@ object SkiaSeasonPills {
             val (name, season) = items[position]
             holder.text.text = name
             holder.text.isSelected = position == selected
+            holder.text.backgroundTintList =
+                tint?.takeIf { position == selected }?.let { ColorStateList.valueOf(it) }
             holder.text.visibility = if (name.isBlank()) View.GONE else View.VISIBLE
             holder.text.setOnClickListener { if (position != selected) onPick(season) }
         }

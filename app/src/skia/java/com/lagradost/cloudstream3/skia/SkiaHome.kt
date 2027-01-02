@@ -2,8 +2,6 @@ package com.lagradost.cloudstream3.skia
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.os.Build
-import android.util.LruCache
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -88,8 +86,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.scale
-import androidx.palette.graphics.Palette
 import coil3.compose.AsyncImage
 import coil3.toBitmap
 import com.lagradost.cloudstream3.R
@@ -490,8 +486,6 @@ object SkiaHome {
         }
     }
 
-    private val artworkHues = LruCache<String, FloatArray>(64)
-
     /**
      * Button color from the artwork: its strongest hue, with the lightness fixed by the theme so
      * the label always stays readable. Artwork without color keeps the plain text color.
@@ -500,37 +494,15 @@ object SkiaHome {
     private fun rememberArtworkColor(key: String, artwork: Bitmap?): Color {
         val plain = MaterialTheme.colorScheme.onBackground
         val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
-        val hsl by produceState(artworkHues[key], key, artwork) {
+        val hsl by produceState(SkiaArtwork.cached(key), key, artwork) {
             if (value == null && artwork != null) {
-                value = withContext(Dispatchers.Default) { strongestHue(artwork) }
-                    ?.also { artworkHues.put(key, it) }
+                value = withContext(Dispatchers.Default) { SkiaArtwork.strongestHue(key, artwork) }
             }
         }
-        val target = hsl?.takeIf { it[1] >= 0.12f }?.let {
-            Color.hsl(
-                hue = it[0].coerceIn(0f, 360f),
-                saturation = it[1].coerceAtMost(0.6f),
-                lightness = if (light) 0.32f else 0.84f
-            )
-        } ?: plain
+        val target = SkiaArtwork.tint(hsl, light)?.let { Color(it) } ?: plain
         val color by animateColorAsState(target, label = "artwork")
         return color
     }
-
-    private fun strongestHue(artwork: Bitmap): FloatArray? = runCatching {
-        val small = artwork.scale(64, 64)
-        // Hardware bitmaps cannot be read pixel by pixel.
-        val readable = if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && small.config == Bitmap.Config.HARDWARE
-        ) {
-            small.copy(Bitmap.Config.ARGB_8888, false)
-        } else {
-            small
-        }
-        val palette = Palette.from(readable).generate()
-        (palette.vibrantSwatch ?: palette.lightVibrantSwatch ?: palette.darkVibrantSwatch
-        ?: palette.dominantSwatch)?.hsl
-    }.getOrNull()
 
     @Composable
     private fun pressScale(source: MutableInteractionSource): Float {

@@ -11,7 +11,7 @@
     <color name="skia_ground">#0B0A0A</color>
     <color name="skia_surface">#171314</color>
     <color name="skia_surface_high">#201A1B</color>
-    <color name="skia_line">#2D2527</color>
+    <color name="skia_line">#26808080</color>
     <color name="skia_text">#F7F5F5</color>
     <color name="skia_text_muted">#A69FA1</color>
     <color name="skia_accent">#E0283E</color>
@@ -65,7 +65,8 @@
     <dimen name="skia_search_height">52dp</dimen>
 
     <!-- Details page -->
-    <dimen name="skia_result_artwork_height">300dp</dimen>
+    <dimen name="skia_result_artwork_height">360dp</dimen>
+    <dimen name="skia_page_margin">20dp</dimen>
     <dimen name="skia_primary_button_height">52dp</dimen>
     <dimen name="skia_primary_button_radius">26dp</dimen>
     <!-- Half of the 40dp button height: stadium shape -->
@@ -225,6 +226,29 @@
         <item name="android:paddingEnd">10dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="cornerRadius">14dp</item>
+    </style>
+
+    <!-- Facts on the details page (year, length, rating) -->
+    <style name="SkiaInfoChip">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">30dp</item>
+        <item name="android:background">@drawable/skia_info_chip</item>
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="SkiaInfoChipButton" parent="SmallBlackButton">
+        <item name="android:layout_height">30dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="cornerRadius">12dp</item>
     </style>
 
     <style name="SmallWhiteButton" parent="WhiteButton">

@@ -260,7 +260,7 @@ class QuickSearchFragment : BaseFragment<QuickSearchBinding>(
             }
 
             override fun onQueryTextChange(newText: String): Boolean {
-                if (isSingleProviderQuickSearch)
+                if (isSingleProviderQuickSearch && isResumed) // Skia hook: restoring the text on the way back must not replace the results
                     search(context, newText, true)
                 return true
             }
