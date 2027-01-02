@@ -91,7 +91,7 @@ class SkiaNavBar private constructor(private val nav: BottomNavigationView) {
                 ).apply { marginStart = dp(LABEL_GAP) }
             )
             setOnClickListener { nav.selectedItemId = item.itemId }
-            // A long press names the tab, as most of them show no label.
+            // A long press scrolls the open page to the top, or else names the tab.
             TooltipCompat.setTooltipText(this, item.title)
             if (item.itemId in LONG_PRESS_TABS) {
                 setOnLongClickListener { forwardLongPress(item.itemId) }
@@ -202,7 +202,13 @@ class SkiaNavBar private constructor(private val nav: BottomNavigationView) {
     }
 
     companion object {
-        private val LONG_PRESS_TABS = setOf(R.id.navigation_home, R.id.navigation_library)
+        /** The tabs MainActivity scrolls to the top on a long press. */
+        private val LONG_PRESS_TABS = setOf(
+            R.id.navigation_home,
+            R.id.navigation_search,
+            R.id.navigation_library,
+            R.id.navigation_downloads
+        )
 
         private const val TAB_HEIGHT = 44
         private const val MIN_TAB_WIDTH = 48

@@ -1848,7 +1848,7 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
             view?.findViewById<View?>(R.id.navigation_home)?.setOnLongClickListener {
                 val recycler = binding?.root?.findViewById<RecyclerView?>(R.id.home_master_recycler)
                 recycler?.smoothScrollToPosition(0)
-                return@setOnLongClickListener recycler != null
+                return@setOnLongClickListener recycler != null || com.lagradost.cloudstream3.skia.SkiaHome.reselect() // Skia hook
             }
 
             view?.findViewById<View?>(R.id.navigation_library)?.setOnLongClickListener {

@@ -132,10 +132,12 @@ object SkiaHome {
 
     private val reselected = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    /** The Home tab was tapped while Home is open: go back to the top. */
-    fun reselect() {
-        reselected.tryEmit(Unit)
-    }
+    /**
+     * The Home tab was tapped or held: go back to the top.
+     * False when Home is not on screen, so there was nothing to scroll.
+     */
+    fun reselect(): Boolean =
+        reselected.subscriptionCount.value > 0 && reselected.tryEmit(Unit)
 
     private val chipGlass = Color(0x8C0B0A0A)
     private val chipLine = Color(0x2EFFFFFF)
