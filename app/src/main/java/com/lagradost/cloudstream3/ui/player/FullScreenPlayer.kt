@@ -1068,7 +1068,7 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
     private fun updateLockUI() {
         playerBinding?.apply {
             playerLock.setIconResource(if (isLocked) R.drawable.video_locked else R.drawable.video_unlocked)
-            val color = if (isLocked) context?.colorFromAttribute(R.attr.colorPrimary)
+            val color = if (isLocked) context?.let { com.lagradost.cloudstream3.skia.SkiaTitleColor.onVideo(it) } ?: context?.colorFromAttribute(R.attr.colorPrimary) // Skia hook
             else Color.WHITE
             if (color != null) {
                 playerLock.setTextColor(color)

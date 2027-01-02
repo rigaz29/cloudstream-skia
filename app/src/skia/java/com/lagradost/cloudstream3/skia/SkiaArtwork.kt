@@ -6,10 +6,12 @@ import android.util.LruCache
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.scale
 import androidx.palette.graphics.Palette
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 
 /**
- * Button color from artwork: its strongest hue, with the lightness fixed by the theme so the
- * label always stays readable. Shared by the Home hero and the details page.
+ * Colors from artwork, built on its strongest hue: [tint] for buttons with a label on them and
+ * [accent] for thin lines, icons and links. Shared by Home, the details page and the player.
  */
 object SkiaArtwork {
     private val hues = LruCache<String, FloatArray>(64)
@@ -35,9 +37,31 @@ object SkiaArtwork {
 
     /** Null when the artwork has no real color; keep the plain text color then. */
     fun tint(hsl: FloatArray?, lightPage: Boolean): Int? {
-        if (hsl == null || hsl[1] < 0.12f) return null
+        if (!hasColor(hsl)) return null
         return ColorUtils.HSLToColor(
             floatArrayOf(hsl[0], hsl[1].coerceAtMost(0.6f), if (lightPage) 0.32f else 0.84f)
         )
+    }
+
+    /**
+     * Stronger than [tint], which looks white on a thin line. Hues differ a lot in brightness,
+     * so the lightness moves away from the ground until the color reads as text on it.
+     */
+    fun accent(hsl: FloatArray?, ground: Int): Int? {
+        if (!hasColor(hsl)) return null
+        val lightGround = ColorUtils.calculateLuminance(ground) > 0.5
+        val color = floatArrayOf(hsl[0], hsl[1].coerceIn(0.45f, 0.85f), if (lightGround) 0.45f else 0.6f)
+        val opaque = ground or 0xFF000000.toInt()
+        while (ColorUtils.calculateContrast(ColorUtils.HSLToColor(color), opaque) < 4.5) {
+            color[2] += if (lightGround) -0.02f else 0.02f
+            if (color[2] !in 0.05f..0.95f) break
+        }
+        return ColorUtils.HSLToColor(color)
+    }
+
+    @OptIn(ExperimentalContracts::class)
+    private fun hasColor(hsl: FloatArray?): Boolean {
+        contract { returns(true) implies (hsl != null) }
+        return hsl != null && hsl[1] >= 0.12f
     }
 }

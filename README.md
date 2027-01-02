@@ -55,6 +55,9 @@ it changes:
   button tinted to match right below. Save, favorite, subscribe and share sit in one row, the
   rest is under More. Season pills replace the season dialog, and episode rows have larger
   thumbnails.
+- **Color from the title:** the details page and the player take their accent from the
+  artwork: saved and favorite, links, watched progress, the seek bar and the chosen source.
+  Everything else stays crimson, and a primary color picked in Settings always wins.
 - **Player:** controls on dark glass that stay readable over bright scenes, with the bottom
   buttons grouped in pills by what they do. The title sits on the left with the source and
   resolution, and the source list shows the quality, stream type and origin of every link.

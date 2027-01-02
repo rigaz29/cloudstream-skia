@@ -18,23 +18,17 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
-import coil3.SingletonImageLoader
-import coil3.network.NetworkHeaders
-import coil3.network.httpHeaders
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.toBitmap
+import androidx.media3.ui.DefaultTimeBar
 import com.lagradost.cloudstream3.R
-import com.lagradost.cloudstream3.USER_AGENT
 import com.lagradost.cloudstream3.databinding.FragmentResultBinding
 import com.lagradost.cloudstream3.databinding.FragmentResultSwipeBinding
 import com.lagradost.cloudstream3.mvvm.Resource
 import com.lagradost.cloudstream3.ui.WatchType
 import com.lagradost.cloudstream3.ui.result.ResultViewModel2
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Skia additions to the phone details page, attached from ResultFragmentPhone with a
@@ -53,8 +47,8 @@ object SkiaResultPage {
         fadeInTopBar(fragment, swipe, result)
         revealContent(result)
         overlapTitle(result)
-        actionRow(fragment, viewModel, swipe, result)
-        tintFromArtwork(fragment, viewModel, result, tintSeasons)
+        val accentActions = actionRow(fragment, viewModel, swipe, result)
+        tintFromArtwork(fragment, viewModel, result, tintSeasons, accentActions)
     }
 
     private fun color(view: View, attr: Int): Int {
@@ -186,25 +180,39 @@ object SkiaResultPage {
         private val icon: ImageView = root.findViewById(R.id.skia_action_icon)
         private val label: TextView = root.findViewById(R.id.skia_action_label)
 
-        /** Null tint: the plain text color. */
-        fun set(image: Int, text: Int, tint: Int? = null) {
+        private var on = false
+
+        fun set(image: Int, text: Int, on: Boolean = false) {
+            this.on = on
             icon.setImageResource(image)
-            icon.imageTintList =
-                ColorStateList.valueOf(tint ?: color(icon, R.attr.textColor))
             label.setText(text)
+            showColor()
+        }
+
+        /** Color of the icon while the action is on. */
+        var accent: Int = color(root, R.attr.colorPrimary)
+            set(value) {
+                field = value
+                showColor()
+            }
+
+        private fun showColor() {
+            icon.imageTintList =
+                ColorStateList.valueOf(if (on) accent else color(icon, R.attr.textColor))
         }
     }
 
     /**
      * Save, favorite, subscribe, share and more, as icons with labels. They run upstream's own
-     * buttons, which the Skia layout keeps hidden, and show their state.
+     * buttons, which the Skia layout keeps hidden, and show their state. Returns the setter for
+     * the color of the ones that are on.
      */
     private fun actionRow(
         fragment: Fragment,
         viewModel: ResultViewModel2,
         swipe: FragmentResultSwipeBinding,
         result: FragmentResultBinding,
-    ) {
+    ): (Int) -> Unit {
         val row = result.skiaActionRow
         val owner = fragment.viewLifecycleOwner
         val inflater = LayoutInflater.from(row.context)
@@ -226,14 +234,12 @@ object SkiaResultPage {
         add { moreMenu(it, swipe) }
             .set(R.drawable.ic_baseline_more_vert_24, R.string.skia_more)
 
-        val active = color(row, R.attr.colorPrimary)
-
         fun showSave() {
             val type = viewModel.watchStatus.value ?: WatchType.NONE
             if (type == WatchType.NONE) {
                 save.set(R.drawable.ic_baseline_bookmark_border_24, R.string.skia_save)
             } else {
-                save.set(R.drawable.ic_baseline_bookmark_24, R.string.skia_saved, active)
+                save.set(R.drawable.ic_baseline_bookmark_24, R.string.skia_saved, on = true)
             }
             save.root.contentDescription = row.context.getString(
                 if (type == WatchType.NONE) R.string.action_add_to_bookmarks else type.stringRes
@@ -244,7 +250,7 @@ object SkiaResultPage {
             val on = viewModel.favoriteStatus.value
             favorite.root.isVisible = on != null
             if (on == true) {
-                favorite.set(R.drawable.ic_baseline_favorite_24, R.string.skia_favorite, active)
+                favorite.set(R.drawable.ic_baseline_favorite_24, R.string.skia_favorite, on = true)
             } else {
                 favorite.set(R.drawable.ic_baseline_favorite_border_24, R.string.skia_favorite)
             }
@@ -260,7 +266,7 @@ object SkiaResultPage {
             if (on == true) {
                 subscribe.set(
                     R.drawable.ic_baseline_notifications_active_24,
-                    R.string.action_unsubscribe, active
+                    R.string.action_unsubscribe, on = true
                 )
             } else {
                 subscribe.set(
@@ -272,6 +278,7 @@ object SkiaResultPage {
         viewModel.watchStatus.observe(owner) { showSave() }
         viewModel.favoriteStatus.observe(owner) { showFavorite() }
         viewModel.subscribeStatus.observe(owner) { showSubscribe() }
+        return { accent -> listOf(save, favorite, subscribe).forEach { it.accent = accent } }
     }
 
     /** The page actions that do not have a place of their own in the row. */
@@ -290,67 +297,90 @@ object SkiaResultPage {
     }
 
     /**
-     * Colors the play and resume buttons and the current season with the strongest color of
-     * the artwork, as on Home. Saved and favorite stay in the accent color: next to the white
-     * icons a pale tint would not read as "on".
+     * Gives the page the color of its artwork: a pale tint for the play and resume buttons and
+     * the current season, as on Home, and a stronger one for what is otherwise in the app's
+     * accent (saved and favorite, links, watched progress, the trailer's seek bar).
      */
     private fun tintFromArtwork(
         fragment: Fragment,
         viewModel: ResultViewModel2,
         result: FragmentResultBinding,
         tintSeasons: (Int?) -> Unit,
+        accentActions: (Int) -> Unit,
     ) {
         val root = result.root
+        val owner = fragment.viewLifecycleOwner
         val buttons = listOf(
             result.resultPlayMovie, result.resultResumeSeriesButton, result.resultNextSeriesButton
         )
         val plain = color(root, R.attr.textColor)
+        val appAccent = color(root, R.attr.colorPrimary)
         val lightPage =
             ColorUtils.calculateLuminance(color(root, R.attr.primaryBlackBackground)) > 0.5
-        var current = plain
+        val tintEpisodes = SkiaEpisodeProgress.attach(result.resultEpisodes)
+        val trailerBar = root.findViewById<DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)
+        var button = plain
+        var accent = appAccent
         var animator: ValueAnimator? = null
 
-        fun apply(hsl: FloatArray?) {
-            val tint = SkiaArtwork.tint(hsl, lightPage)
-            val target = tint ?: plain
-            if (target == current) return
+        fun show() {
+            val list = ColorStateList.valueOf(button)
+            buttons.forEach { it.backgroundTintList = list }
+            accentActions(accent)
+            result.resultDescription.setLinkTextColor(accent)
+            tintEpisodes(accent)
+            trailerBar?.setPlayedColor(accent)
+            trailerBar?.setScrubberColor(accent)
+        }
+
+        fun apply(title: SkiaTitleColor.Title) {
+            val tint = SkiaArtwork.tint(title.hsl, lightPage)
+            val newButton = tint ?: plain
+            val newAccent = SkiaTitleColor.onPage(root.context, title) ?: appAccent
+            if (newButton == button && newAccent == accent) return
+            val oldButton = button
+            val oldAccent = accent
             animator?.cancel()
-            animator = ValueAnimator.ofArgb(current, target).apply {
+            animator = ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = 250
                 addUpdateListener { step ->
-                    current = step.animatedValue as Int
-                    val list = ColorStateList.valueOf(current)
-                    buttons.forEach { it.backgroundTintList = list }
+                    val ratio = step.animatedValue as Float
+                    button = ColorUtils.blendARGB(oldButton, newButton, ratio)
+                    accent = ColorUtils.blendARGB(oldAccent, newAccent, ratio)
+                    show()
                 }
                 start()
             }
             tintSeasons(tint)
         }
 
-        viewModel.page.observe(fragment.viewLifecycleOwner) { page ->
+        fun openTitle() {
+            val data = (viewModel.page.value as? Resource.Success)?.value ?: return
+            SkiaTitleColor.open(
+                root.context, data.url, data.posterBackgroundImage ?: data.posterImage,
+                data.posterHeaders
+            )
+        }
+
+        viewModel.page.observe(owner) { page ->
             val data = (page as? Resource.Success)?.value ?: return@observe
             // Upstream hides these together with the episodes, which are now further down.
             result.skiaPrimaryActions.isGone = data.comingSoon
-            val known = SkiaArtwork.cached(data.url)
-            if (known != null) {
-                apply(known)
-                return@observe
-            }
-            val request = ImageRequest.Builder(root.context)
-                .data(data.posterBackgroundImage ?: data.posterImage ?: return@observe)
-                .httpHeaders(NetworkHeaders.Builder().apply {
-                    this["User-Agent"] = USER_AGENT
-                    data.posterHeaders?.forEach { (name, value) -> this[name] = value }
-                }.build())
-                .size(128)
-                .allowHardware(false)
-                .build()
-            fragment.viewLifecycleOwner.lifecycleScope.launch {
-                val artwork = SingletonImageLoader.get(root.context).execute(request).image
-                    ?: return@launch
-                apply(withContext(Dispatchers.Default) {
-                    SkiaArtwork.strongestHue(data.url, artwork.toBitmap())
-                })
+            openTitle()
+        }
+        // Back from another title's page (recommendations), which left its own color.
+        owner.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) openTitle()
+        })
+        // Not with the view: that also goes away while the player is on top.
+        fragment.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            val data = (viewModel.page.value as? Resource.Success)?.value
+            if (event == Lifecycle.Event.ON_DESTROY && data != null) SkiaTitleColor.close(data.url)
+        })
+        owner.lifecycleScope.launch {
+            SkiaTitleColor.current.collect { title ->
+                val data = (viewModel.page.value as? Resource.Success)?.value
+                if (title != null && title.key == data?.url) apply(title)
             }
         }
     }
