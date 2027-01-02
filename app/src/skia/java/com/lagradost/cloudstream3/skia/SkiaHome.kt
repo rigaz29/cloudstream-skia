@@ -1,7 +1,11 @@
 package com.lagradost.cloudstream3.skia
 
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.os.Build
+import android.util.LruCache
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -12,8 +16,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -38,12 +41,15 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +57,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,16 +83,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.scale
+import androidx.palette.graphics.Palette
 import coil3.compose.AsyncImage
+import coil3.toBitmap
 import com.lagradost.cloudstream3.R
-import com.lagradost.cloudstream3.TvType
-import com.lagradost.cloudstream3.ui.WatchType
 import com.lagradost.cloudstream3.ui.home.HomeScreen
+import com.lagradost.cloudstream3.ui.quicksearch.QuickSearchFragment
+import com.lagradost.cloudstream3.ui.settings.SettingsFragmentScreen
 import com.lagradost.cloudstream3.ui.settings.SettingsProvidersScreen.toStringRes
 import com.lagradost.cloudstream3.utils.AppContextUtils.isNetworkAvailable
 import com.lagradost.cloudstream4.compose.ImmutableSearchResponse
@@ -93,7 +103,6 @@ import com.lagradost.cloudstream4.compose.ImmutableWatchEpisode
 import com.lagradost.cloudstream4.compose.PHONE
 import com.lagradost.cloudstream4.compose.SearchResponseAction
 import com.lagradost.cloudstream4.compose.SearchResponseOperation
-import com.lagradost.cloudstream4.compose.SingleSelectDialog
 import com.lagradost.cloudstream4.compose.isLayout
 import com.lagradost.cloudstream4.compose.loading
 import com.lagradost.cloudstream4.rememberAccountData
@@ -102,17 +111,20 @@ import com.lagradost.cloudstream4.viewmodels.HomeAction
 import com.lagradost.cloudstream4.viewmodels.HomeState
 import com.lagradost.cloudstream4.viewmodels.ImmutableHero
 import com.mihon.presentation.settings.collectAsState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlin.math.absoluteValue
 import kotlin.math.ceil
 import kotlin.math.min
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.withContext
 
 /**
  * Skia look for the phone layout of upstream's Compose Home (HomeScreen.Content): an immersive
- * hero under the status bar with the search header and source pill floating on it, a white
- * Play pill between round buttons, Skia page dots, a status bar scrim once Home scrolls, and
- * continue-watching cards with episode, time left and an accent progress line.
+ * hero under the status bar with three icons on it (source menu, search, account), genre chips
+ * and one Play pill in a color taken from the artwork, page dots, a status bar scrim once Home
+ * scrolls, large row titles with a "See all" pill, and continue-watching cards with episode,
+ * time left and an accent progress line.
  * Called from one-line hooks in HomeScreen.kt; the TV layout is not touched.
  */
 object SkiaHome {
@@ -129,8 +141,12 @@ object SkiaHome {
         reselected.tryEmit(Unit)
     }
 
-    private val glass = Color(0x8C0B0A0A)
-    private val hairline = Color(0x2EFFFFFF)
+    private val chipGlass = Color(0x8C0B0A0A)
+    private val chipLine = Color(0x2EFFFFFF)
+
+    /** Page margin of the phone Home and the gap between posters in a row. */
+    private val pageMargin = 20.dp
+    private val posterSpace = 12.dp
 
     /** The phone Home draws its own hero in the header item (see [Top]). */
     @Composable
@@ -166,8 +182,7 @@ object SkiaHome {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.statusBarsPadding()
             ) {
-                HomeScreen.PhoneHeader(state, onAction = onAction)
-                SourcePill(state, onAction, Modifier.padding(top = 12.dp, bottom = 8.dp))
+                Header(state, onAction, onArtwork = false)
                 if (isBlank(state)) BlankNotice(onRetry = { onAction(HomeAction.Reload) })
             }
             return
@@ -199,21 +214,17 @@ object SkiaHome {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(200.dp)
+                    .height(140.dp)
                     .background(
                         Brush.verticalGradient(
-                            0f to Color(0xB30B0A0A),
-                            0.6f to Color(0x400B0A0A),
+                            0f to Color(0x990B0A0A),
+                            0.6f to Color(0x330B0A0A),
                             1f to Color.Transparent
                         )
                     )
             )
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.statusBarsPadding()
-            ) {
-                HomeScreen.PhoneHeader(state, onAction = onAction)
-                SourcePill(state, onAction, Modifier.padding(top = 12.dp))
+            Box(Modifier.statusBarsPadding()) {
+                Header(state, onAction, onArtwork = true)
             }
         }
     }
@@ -269,7 +280,7 @@ object SkiaHome {
         if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             (config.screenHeightDp * 0.95f).dp
         } else {
-            (config.screenHeightDp * 0.70f).coerceIn(440f, 660f).dp
+            (config.screenHeightDp * 0.56f).coerceIn(400f, 520f).dp
         }
     }
 
@@ -330,7 +341,7 @@ object SkiaHome {
         Box(Modifier.fillMaxSize()) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 val hero = row.sorted.getOrNull(page)?.let { row[it] } ?: return@HorizontalPager
-                HeroPage(hero, state, page, pagerState, listState, onAction)
+                HeroPage(hero, page, pagerState, listState, onAction)
             }
             Dots(
                 current = pagerState.currentPage,
@@ -345,13 +356,13 @@ object SkiaHome {
     @Composable
     private fun HeroPage(
         hero: ImmutableHero,
-        state: HomeState,
         page: Int,
         pagerState: PagerState,
         listState: LazyListState,
         onAction: (HomeAction) -> Unit,
     ) {
         val response = hero.response
+        var artwork by remember(response.url) { mutableStateOf<Bitmap?>(null) }
         fun act(operation: SearchResponseOperation) = onAction(
             HomeAction.ResultAction(SearchResponseAction(response = response, operation = operation))
         )
@@ -362,6 +373,7 @@ object SkiaHome {
                 contentDescription = response.name,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
+                onSuccess = { artwork = it.result.image.toBitmap() },
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -391,24 +403,15 @@ object SkiaHome {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(start = 24.dp, end = 24.dp, bottom = 40.dp)
+                    .padding(start = 24.dp, end = 24.dp, bottom = 36.dp)
             ) {
                 if (!hero.isLoading) {
                     Title(response)
-                    Spacer(Modifier.height(8.dp))
-                    Meta(response)
-                    Spacer(Modifier.height(20.dp))
+                    Chips(response)
+                    Spacer(Modifier.height(16.dp))
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    BookmarkButton(response, state, onAction)
-                    PlayPill { act(SearchResponseOperation.Play) }
-                    RoundButton(
-                        icon = R.drawable.ic_outline_info_24,
-                        label = stringResource(R.string.home_info),
-                    ) { act(SearchResponseOperation.Open) }
+                PlayPill(rememberArtworkColor(response.url, artwork)) {
+                    act(SearchResponseOperation.Play)
                 }
             }
         }
@@ -450,52 +453,84 @@ object SkiaHome {
         }
     }
 
+    /** Up to three genres; a source without genres gets type, year and score instead. */
     @Composable
-    private fun Meta(response: ImmutableSearchResponse) {
-        val style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-        val separator = "  •  "
-        val facts = buildList {
-            response.score?.toStringNull(minScore = 0.1, maxScore = 10)?.let { add("★ $it") }
-            response.type?.let { add(stringResource(it.toStringRes())) }
-            response.year?.let { add(it.toString()) }
-            val episodes = response.episodes.maxOfOrNull { it.value }
-            when (response.type) {
-                TvType.Anime, TvType.AsianDrama, TvType.Cartoon, TvType.TvSeries ->
-                    if (episodes != null && episodes > 0) {
-                        add("$episodes ${stringResource(R.string.episodes)}")
-                    }
-
-                // Live streams report a duration of zero.
-                else -> response.duration?.takeIf { it.isPositive() }?.let { add(it.toString()) }
+    private fun Chips(response: ImmutableSearchResponse) {
+        val labels = response.tags.filter { it.isNotBlank() }.take(3).ifEmpty {
+            buildList {
+                response.type?.let { add(stringResource(it.toStringRes())) }
+                response.year?.let { add(it.toString()) }
+                response.score?.toStringNull(minScore = 0.1, maxScore = 10)?.let { add("★ $it") }
             }
-            response.contentRating?.takeIf { it.isNotBlank() }?.let { add(it) }
         }
-        if (facts.isEmpty() && response.tags.isEmpty()) return
-
-        // Tags only as far as they fit whole: a cut-off tag says nothing.
-        val measurer = rememberTextMeasurer()
-        BoxWithConstraints(contentAlignment = Alignment.Center) {
-            val width = constraints.maxWidth
-            val text = remember(facts, response.tags, width, style) {
-                response.tags.take(3).fold(facts.joinToString(separator)) { line, tag ->
-                    val longer = if (line.isEmpty()) tag else line + separator + tag
-                    if (measurer.measure(longer, style, maxLines = 1).size.width <= width) {
-                        longer
-                    } else {
-                        line
-                    }
-                }
+        if (labels.isEmpty()) return
+        val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        val shape = RoundedCornerShape(12.dp)
+        // One line: a chip that does not fit whole is left out.
+        FlowRow(
+            maxLines = 1,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            modifier = Modifier.padding(top = 12.dp)
+        ) {
+            for (label in labels) {
+                Text(
+                    text = label,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(shape)
+                        .background(if (light) Color(0xB3FFFFFF) else chipGlass)
+                        .border(1.dp, if (light) Color(0x1F000000) else chipLine, shape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                )
             }
-            Text(
-                text = text,
-                style = style,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
         }
     }
+
+    private val artworkHues = LruCache<String, FloatArray>(64)
+
+    /**
+     * Button color from the artwork: its strongest hue, with the lightness fixed by the theme so
+     * the label always stays readable. Artwork without color keeps the plain text color.
+     */
+    @Composable
+    private fun rememberArtworkColor(key: String, artwork: Bitmap?): Color {
+        val plain = MaterialTheme.colorScheme.onBackground
+        val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        val hsl by produceState(artworkHues[key], key, artwork) {
+            if (value == null && artwork != null) {
+                value = withContext(Dispatchers.Default) { strongestHue(artwork) }
+                    ?.also { artworkHues.put(key, it) }
+            }
+        }
+        val target = hsl?.takeIf { it[1] >= 0.12f }?.let {
+            Color.hsl(
+                hue = it[0].coerceIn(0f, 360f),
+                saturation = it[1].coerceAtMost(0.6f),
+                lightness = if (light) 0.32f else 0.84f
+            )
+        } ?: plain
+        val color by animateColorAsState(target, label = "artwork")
+        return color
+    }
+
+    private fun strongestHue(artwork: Bitmap): FloatArray? = runCatching {
+        val small = artwork.scale(64, 64)
+        // Hardware bitmaps cannot be read pixel by pixel.
+        val readable = if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && small.config == Bitmap.Config.HARDWARE
+        ) {
+            small.copy(Bitmap.Config.ARGB_8888, false)
+        } else {
+            small
+        }
+        val palette = Palette.from(readable).generate()
+        (palette.vibrantSwatch ?: palette.lightVibrantSwatch ?: palette.darkVibrantSwatch
+        ?: palette.dominantSwatch)?.hsl
+    }.getOrNull()
 
     @Composable
     private fun pressScale(source: MutableInteractionSource): Float {
@@ -504,11 +539,11 @@ object SkiaHome {
         return scale
     }
 
-    /** Primary action: a stadium pill in the text color with page-colored content. */
+    /** The one hero action; details and the library are a tap and a long press on the artwork. */
     @Composable
-    private fun PlayPill(onClick: () -> Unit) {
+    private fun PlayPill(color: Color, onClick: () -> Unit) {
         val source = remember { MutableInteractionSource() }
-        val content = MaterialTheme.colorScheme.background
+        val content = if (color.luminance() > 0.4f) Color(0xFF0B0A0A) else Color.White
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -517,7 +552,7 @@ object SkiaHome {
                 .height(52.dp)
                 .widthIn(min = 148.dp)
                 .clip(RoundedCornerShape(26.dp))
-                .background(MaterialTheme.colorScheme.onBackground)
+                .background(color)
                 .clickable(interactionSource = source, indication = null, role = Role.Button) {
                     onClick()
                 }
@@ -540,11 +575,48 @@ object SkiaHome {
         }
     }
 
+    /** Source menu, search in the source, account. Without artwork the source name is shown too. */
     @Composable
-    private fun RoundButton(
+    private fun Header(state: HomeState, onAction: (HomeAction) -> Unit, onArtwork: Boolean) {
+        val activity = LocalActivity.current
+        val api = state.activeApi
+        val tint = if (onArtwork) Color.White else MaterialTheme.colorScheme.onBackground
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .padding(start = pageMargin - 12.dp, end = pageMargin)
+        ) {
+            SourceMenu(state, onAction, tint)
+            Text(
+                text = if (onArtwork) "" else api ?: stringResource(R.string.home_source),
+                color = tint,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 4.dp)
+            )
+            HeaderIcon(R.drawable.search_icon, stringResource(R.string.search), tint) {
+                QuickSearchFragment.pushSearch(
+                    activity = activity,
+                    providers = api?.let { arrayOf(it) }
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            SettingsFragmentScreen.AccountPin(34.dp)
+        }
+    }
+
+    @Composable
+    private fun HeaderIcon(
         icon: Int,
         label: String,
-        tint: Color = Color.White,
+        tint: Color,
+        onLongClick: (() -> Unit)? = null,
         onClick: () -> Unit,
     ) {
         val source = remember { MutableInteractionSource() }
@@ -552,61 +624,183 @@ object SkiaHome {
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .scale(pressScale(source))
-                .size(52.dp)
+                .size(48.dp)
                 .clip(CircleShape)
-                .background(Color(0xD1201A1B))
-                .border(1.dp, Color(0x29FFFFFF), CircleShape)
-                .clickable(interactionSource = source, indication = null, role = Role.Button) {
-                    onClick()
-                }
+                .combinedClickable(
+                    interactionSource = source,
+                    indication = null,
+                    role = Role.Button,
+                    onLongClick = onLongClick,
+                    onClick = onClick
+                )
         ) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = label,
                 tint = tint,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(26.dp)
             )
         }
     }
 
-    /** "+", or an accent bookmark once the title is in the library; opens the status picker. */
+    /** Change source, edit Home, reload. A long press on the icon opens the source picker. */
     @Composable
-    private fun BookmarkButton(
-        response: ImmutableSearchResponse,
-        state: HomeState,
-        onAction: (HomeAction) -> Unit,
-    ) {
-        val id = response.id ?: return
-        val status = state.bookmarks[state.accountIndex]?.data?.get(id)?.bookmark
-            ?: WatchType.NONE.internalId
-        val saved = status != WatchType.NONE.internalId
-        var picking by remember(id) { mutableStateOf(false) }
+    private fun SourceMenu(state: HomeState, onAction: (HomeAction) -> Unit, tint: Color) {
+        var open by remember { mutableStateOf(false) }
+        var editing by remember { mutableStateOf(false) }
+        if (editing) {
+            HomeScreen.EditMenu(
+                state = state,
+                onAction = onAction,
+                onDismissRequest = { editing = false }
+            )
+        }
+        Box {
+            HeaderIcon(
+                icon = R.drawable.ic_baseline_filter_list_24,
+                label = listOfNotNull(stringResource(R.string.home_source), state.activeApi)
+                    .joinToString(": "),
+                tint = tint,
+                onLongClick = { onAction(HomeAction.OpenApiDialog) },
+            ) { open = true }
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                shape = RoundedCornerShape(16.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                shadowElevation = 8.dp,
+                modifier = Modifier.widthIn(min = 220.dp, max = 300.dp)
+            ) {
+                MenuEntry(
+                    icon = R.drawable.ic_baseline_filter_list_24,
+                    text = stringResource(R.string.home_change_provider_img_des),
+                    detail = state.activeApi
+                ) {
+                    open = false
+                    onAction(HomeAction.OpenApiDialog)
+                }
+                MenuEntry(R.drawable.page_info, stringResource(R.string.skia_edit_home)) {
+                    open = false
+                    editing = true
+                }
+                if (state.activeApi != null) {
+                    MenuEntry(R.drawable.refresh, stringResource(R.string.reload_provider)) {
+                        open = false
+                        onAction(HomeAction.Reload)
+                    }
+                }
+            }
+        }
+    }
 
-        RoundButton(
-            icon = if (saved) R.drawable.ic_baseline_bookmark_24 else R.drawable.ic_baseline_add_24,
-            label = stringResource(
-                if (saved) HomeScreen.bookmarkString(status) else R.string.action_add_to_bookmarks
-            ),
-            tint = if (saved) MaterialTheme.colorScheme.primary else Color.White,
-        ) { picking = true }
+    @Composable
+    private fun MenuEntry(icon: Int, text: String, detail: String? = null, onClick: () -> Unit) {
+        DropdownMenuItem(
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = text,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (detail != null) {
+                        Text(
+                            text = detail,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            },
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            onClick = onClick,
+        )
+    }
 
-        if (picking) {
-            SingleSelectDialog(
-                dismiss = { picking = false },
-                title = stringResource(R.string.action_add_to_bookmarks),
-                entries = WatchType.entries.associate {
-                    it.internalId to stringResource(HomeScreen.bookmarkString(it.internalId))
-                },
-                selectedKey = status,
-                confirm = { key ->
-                    onAction(HomeAction.SetBookmark(response = response.copy(bookmark = key)))
-                    picking = false
-                },
-                confirmText = stringResource(R.string.ok),
-                dismissText = stringResource(R.string.cancel),
+    /** Draws the phone row header and returns true; other layouts keep the upstream one. */
+    @Composable
+    fun rowHeader(name: String, onClick: () -> Unit): Boolean {
+        if (!isLayout(PHONE)) return false
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = pageMargin, end = pageMargin, top = 20.dp, bottom = 12.dp)
+        ) {
+            Text(
+                text = name,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 21.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.3).sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(12.dp))
+            SeeAllPill(onClick)
+        }
+        return true
+    }
+
+    /** The pill alone, for the bookmark row, whose title is a tab strip. */
+    @Composable
+    fun seeAll(onClick: () -> Unit): Boolean {
+        if (!isLayout(PHONE)) return false
+        // Upstream ends this row at 16 dp; line up with the other pills.
+        Box(Modifier.padding(end = pageMargin - 16.dp)) { SeeAllPill(onClick) }
+        return true
+    }
+
+    @Composable
+    private fun SeeAllPill(onClick: () -> Unit) {
+        val source = remember { MutableInteractionSource() }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .scale(pressScale(source))
+                .height(36.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable(interactionSource = source, indication = null, role = Role.Button) {
+                    onClick()
+                }
+                .padding(start = 14.dp, end = 8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.skia_see_all),
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+            Icon(
+                painter = painterResource(R.drawable.chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(18.dp)
             )
         }
     }
+
+    @Composable
+    fun posterGap(upstream: Dp): Dp = if (isLayout(PHONE)) posterSpace else upstream
+
+    @Composable
+    fun rowMargin(upstream: Dp): Dp = if (isLayout(PHONE)) pageMargin else upstream
 
     @Composable
     private fun Dots(current: Int, total: Int, modifier: Modifier = Modifier) {
@@ -630,42 +824,6 @@ object SkiaHome {
                         .background(color.copy(alpha = if (active) 0.92f else 0.35f))
                 )
             }
-        }
-    }
-
-    /** The active source, on dark glass; opens the source picker. */
-    @Composable
-    private fun SourcePill(state: HomeState, onAction: (HomeAction) -> Unit, modifier: Modifier) {
-        val source = remember { MutableInteractionSource() }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier
-                .scale(pressScale(source))
-                .heightIn(min = 40.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(glass)
-                .border(1.dp, hairline, RoundedCornerShape(20.dp))
-                .clickable(interactionSource = source, indication = null, role = Role.Button) {
-                    onAction(HomeAction.OpenApiDialog)
-                }
-                .padding(start = 14.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_baseline_filter_list_24),
-                contentDescription = stringResource(R.string.home_source),
-                tint = Color.White,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = state.activeApi ?: stringResource(R.string.home_source),
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 220.dp)
-            )
         }
     }
 
@@ -737,7 +895,7 @@ object SkiaHome {
         }
     }
 
-    /** Phone FAB: only the random button stays; the source picker is the pill at the top. */
+    /** Phone FAB: only the random button stays; the source picker is in the header. */
     @Composable
     fun Fab(state: HomeState, onAction: (HomeAction) -> Unit) {
         val settings = rememberAppSettings()

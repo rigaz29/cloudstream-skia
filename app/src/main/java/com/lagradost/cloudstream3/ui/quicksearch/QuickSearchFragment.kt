@@ -307,6 +307,7 @@ class QuickSearchFragment : BaseFragment<QuickSearchBinding>(
             binding.quickSearch.requestFocus()
         }
 
+        com.lagradost.cloudstream3.skia.SkiaUi.focusEmptySearch(binding.quickSearch, arguments, AUTOSEARCH_KEY) // Skia hook
         arguments?.getString(AUTOSEARCH_KEY)?.let {
             binding.quickSearch.setQuery(it, true)
             arguments?.remove(AUTOSEARCH_KEY)

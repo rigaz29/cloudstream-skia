@@ -18,4 +18,6 @@
     <string name="skia_home_blank">Sumber ini tidak memberi konten apa pun.</string>
     <string name="skia_home_offline">Tidak ada koneksi internet.</string>
     <string name="skia_try_again">Coba lagi</string>
+    <string name="skia_see_all">Lihat semua</string>
+    <string name="skia_edit_home">Atur Beranda</string>
 </resources>

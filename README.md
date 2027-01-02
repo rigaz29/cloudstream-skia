@@ -46,8 +46,11 @@ it changes:
 
 - **Look:** a darker base, one crimson accent, Plus Jakarta Sans as the interface font, and
   rounder cards and buttons. Other themes and accent colors from the settings still work.
-- **Navigation:** a floating bottom bar with labels; the source picker sits at the top of
-  Home.
+- **Home:** full-width artwork with genre chips and a Play button tinted to match it, larger
+  row titles with a "See all" button, and more room between posters. Tap the artwork for
+  details or hold it to save the title.
+- **Navigation:** a floating bottom bar with labels. The icon at the top left of Home changes
+  the source, edits Home or reloads; hold it to go straight to the source list.
 - **Details page:** taller artwork with floating round buttons, a larger title, season pills
   instead of a season dialog, and episode rows with larger thumbnails.
 - **Player:** the title on the left with the source and resolution in a pill, round backings
@@ -69,8 +72,6 @@ is not, the workflow opens an issue here.
   client keys that belong to the official builds.
 - The redesign targets the phone layout. Android TV keeps CloudStream's layout and only picks
   up the colors and font.
-- CloudStream is moving Home to a new screen. Skia's changes to Home stay small until that
-  lands.
 
 ## Reporting problems
 

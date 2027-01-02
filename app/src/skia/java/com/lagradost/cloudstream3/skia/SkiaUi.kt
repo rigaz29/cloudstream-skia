@@ -3,12 +3,14 @@ package com.lagradost.cloudstream3.skia
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Bundle
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import androidx.appcompat.widget.SearchView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -22,6 +24,7 @@ import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.databinding.PlayerCustomLayoutBinding
 import com.lagradost.cloudstream3.ui.settings.Globals.PHONE
 import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
+import com.lagradost.cloudstream3.utils.UIHelper.showInputMethod
 
 /**
  * CloudStream Skia UI helpers that upstream code calls through one-line hooks
@@ -229,4 +232,20 @@ object SkiaUi {
                 setBarHeight(4f)
         })
     }
+
+    /**
+     * Source search opened without a query (the search icon on Home): put the cursor in the
+     * field with the keyboard up. Only once, so coming back from a result keeps the list clear.
+     */
+    fun focusEmptySearch(search: SearchView, arguments: Bundle?, queryKey: String) {
+        if (!isLayout(PHONE) || arguments == null) return
+        if (arguments.getString(queryKey) != null || arguments.getBoolean(FOCUSED_KEY)) return
+        arguments.putBoolean(FOCUSED_KEY, true)
+        val field = search.findViewById<View>(androidx.appcompat.R.id.search_src_text) ?: return
+        search.postDelayed({
+            if (field.isAttachedToWindow && field.requestFocus()) showInputMethod(field)
+        }, 150)
+    }
+
+    private const val FOCUSED_KEY = "skia_focused"
 }

@@ -30,4 +30,6 @@
     <string name="skia_home_blank">This source returned no content.</string>
     <string name="skia_home_offline">No internet connection.</string>
     <string name="skia_try_again">Try again</string>
+    <string name="skia_see_all">See all</string>
+    <string name="skia_edit_home">Edit Home</string>
 </resources>

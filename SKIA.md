@@ -36,7 +36,7 @@ resource with the same name without editing the upstream file:
 ## Compose screens
 
 Home is Compose upstream (`ui/home/HomeScreen.kt`). The phone look lives in `SkiaHome.kt`
-(hero, header, source pill, status bar scrim, continue watching footer), called from hooks in
+(hero, header icons, source menu, row titles and spacing, status bar scrim, continue watching footer), called from hooks in
 `HomeScreen.kt`. Colors, shapes and poster titles come from `SkiaTheme.kt` in the shared module.
 Every entry point checks the layout first, so TV keeps the upstream screen.
 

@@ -2222,8 +2222,8 @@ object HomeScreen : Screen {
         Column {
             LoadingLine(0.4f, modifier = Modifier.padding(MaterialTheme.padding.medium))
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                contentPadding = PaddingValues(horizontal = MaterialTheme.padding.medium),
+                horizontalArrangement = Arrangement.spacedBy(com.lagradost.cloudstream3.skia.SkiaHome.posterGap(MaterialTheme.padding.extraSmall)), // Skia hook
+                contentPadding = PaddingValues(horizontal = com.lagradost.cloudstream3.skia.SkiaHome.rowMargin(MaterialTheme.padding.medium)), // Skia hook
             ) {
                 items(30) {
                     LoadingPoster(isHorizontal = false)
@@ -2311,7 +2311,7 @@ object HomeScreen : Screen {
                 fillWidth = false,
             )
             Spacer(Modifier.width(MaterialTheme.padding.small))
-            Icon(
+            if (!com.lagradost.cloudstream3.skia.SkiaHome.seeAll { rowExpanded.value = true }) Icon( // Skia hook
                 painter = painterResource(R.drawable.chevron_right),
                 contentDescription = stringResource(R.string.home_more_info)
             )
@@ -2781,7 +2781,7 @@ object HomeScreen : Screen {
         }
 
         Column(modifier = Modifier.animateContentSize()) {
-            if (showTitle) {
+            if (showTitle && !com.lagradost.cloudstream3.skia.SkiaHome.rowHeader(rowName) { rowExpanded = true }) { // Skia hook
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -2831,8 +2831,8 @@ object HomeScreen : Screen {
             })) {
                 LazyRow(
                     state = listState,
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                    contentPadding = PaddingValues(horizontal = MaterialTheme.padding.medium),
+                    horizontalArrangement = Arrangement.spacedBy(com.lagradost.cloudstream3.skia.SkiaHome.posterGap(MaterialTheme.padding.extraSmall)), // Skia hook
+                    contentPadding = PaddingValues(horizontal = com.lagradost.cloudstream3.skia.SkiaHome.rowMargin(MaterialTheme.padding.medium)), // Skia hook
                     modifier = Modifier
                         .onFocusChanged { newFocus ->
                             hasFocus = newFocus.hasFocus
