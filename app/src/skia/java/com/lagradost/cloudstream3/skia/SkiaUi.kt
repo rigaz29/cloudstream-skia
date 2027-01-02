@@ -1,6 +1,8 @@
 package com.lagradost.cloudstream3.skia
 
 import android.content.res.ColorStateList
+import android.graphics.Outline
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
@@ -8,6 +10,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.LinearLayout
 import androidx.appcompat.widget.SearchView
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -31,7 +34,7 @@ object SkiaUi {
 
     /**
      * Player overlay (phone), Nuvio-like: the title block (title, then the source/resolution
-     * line as a small pill) sits bottom-left above the seek bar, and the seek bar is a thin
+     * line in small muted text) sits bottom-left above the seek bar, and the seek bar is a thin
      * line without a thumb that thickens while dragged. Done at runtime on upstream's own
      * views instead of overriding the 1000+ line player layout (shared with TV).
      */
@@ -73,11 +76,11 @@ object SkiaUi {
             gravity = Gravity.START
             updateLayoutParams<LinearLayout.LayoutParams> {
                 width = ViewGroup.LayoutParams.WRAP_CONTENT
-                topMargin = dp(6)
+                topMargin = dp(2)
             }
-            setBackgroundResource(R.drawable.skia_player_pill)
-            setPadding(dp(10), dp(3), dp(10), dp(4))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(0, 0, 0, dp(2))
+            setTextColor(0xB3FFFFFF.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
@@ -170,19 +173,40 @@ object SkiaUi {
         bar.requestLayout()
         setField("scrubberEnabledSize", 0)
         setField("scrubberDraggedSize", dp(16f))
+        roundEnds(bar)
         val accent = TypedValue().also {
             bar.context.theme.resolveAttribute(R.attr.colorPrimary, it, true)
         }.data
         bar.setUnplayedColor(0x4DFFFFFF)
         bar.setBufferedColor((accent and 0x00FFFFFF) or 0x59000000)
         bar.addListener(object : TimeBar.OnScrubListener {
-            override fun onScrubStart(timeBar: TimeBar, position: Long) = setBarHeight(7f)
+            override fun onScrubStart(timeBar: TimeBar, position: Long) {
+                bar.clipToOutline = false // the thumb is larger than the line
+                setBarHeight(7f)
+            }
 
             override fun onScrubMove(timeBar: TimeBar, position: Long) = Unit
 
-            override fun onScrubStop(timeBar: TimeBar, position: Long, canceled: Boolean) =
+            override fun onScrubStop(timeBar: TimeBar, position: Long, canceled: Boolean) {
+                bar.clipToOutline = true
                 setBarHeight(4f)
+            }
         })
+    }
+
+    /** DefaultTimeBar paints plain rectangles; clip the view to its line with round ends. */
+    private fun roundEnds(bar: DefaultTimeBar) {
+        val line = runCatching {
+            DefaultTimeBar::class.java.getDeclaredField("progressBar")
+                .apply { isAccessible = true }.get(bar) as Rect
+        }.getOrNull() ?: return
+        bar.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(line, line.height() / 2f)
+            }
+        }
+        bar.clipToOutline = true
+        bar.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> view.invalidateOutline() }
     }
 
     /**

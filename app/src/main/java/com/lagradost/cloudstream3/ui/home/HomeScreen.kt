@@ -812,9 +812,10 @@ object HomeScreen : Screen {
                 onDismissRequest = {
                     onAction(HomeAction.DismissDialog)
                 },
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = com.lagradost.cloudstream3.skia.SkiaSheet.color(MaterialTheme.colorScheme.background), // Skia hook
                 contentColor = MaterialTheme.colorScheme.onBackground,
-                dragHandle = {},
+                dragHandle = { com.lagradost.cloudstream3.skia.SkiaSheet.Handle() }, // Skia hook
+                properties = com.lagradost.cloudstream3.skia.SkiaSheet.properties(), // Skia hook
                 sheetState = sheetState,
             ) {
                 val scope = rememberCoroutineScope()
@@ -1440,7 +1441,7 @@ object HomeScreen : Screen {
                     )
                 }
 
-                LazyColumn(contentPadding = com.lagradost.cloudstream3.skia.SkiaHome.listPadding(contentPadding), state = lazyListState) { // Skia hook
+                LazyColumn(contentPadding = com.lagradost.cloudstream3.skia.SkiaHome.listPadding(contentPadding), state = lazyListState, modifier = com.lagradost.cloudstream3.skia.SkiaAmbient.page()) { // Skia hook
                     item("header") {
                         if (isLayout(PHONE)) {
                             com.lagradost.cloudstream3.skia.SkiaHome.Top(state, onAction, lazyListState) // Skia hook
@@ -2670,17 +2671,18 @@ object HomeScreen : Screen {
             val scope = rememberCoroutineScope()
             ModalBottomSheet(
                 sheetState = sheetState,
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = com.lagradost.cloudstream3.skia.SkiaSheet.color(MaterialTheme.colorScheme.background), // Skia hook
                 contentColor = MaterialTheme.colorScheme.onBackground,
-                scrimColor = MaterialTheme.colorScheme.background.copy(0.5f),
+                scrimColor = com.lagradost.cloudstream3.skia.SkiaSheet.scrim(MaterialTheme.colorScheme.background.copy(0.5f)), // Skia hook
                 onDismissRequest = {
                     rowExpanded = false
                 },
                 modifier = Modifier.fillMaxSize(),
-                dragHandle = { },
-                shape = RectangleShape
+                dragHandle = { com.lagradost.cloudstream3.skia.SkiaSheet.Handle() }, // Skia hook
+                properties = com.lagradost.cloudstream3.skia.SkiaSheet.properties(), // Skia hook
+                shape = com.lagradost.cloudstream3.skia.SkiaSheet.shape(RectangleShape) // Skia hook
             ) {
-                Row(
+                if (!com.lagradost.cloudstream3.skia.SkiaSheet.header(rowName) { scope.launch { sheetState.hide() }.invokeOnCompletion { rowExpanded = false } }) Row( // Skia hook
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -2726,11 +2728,11 @@ object HomeScreen : Screen {
                         state = rowListState,
                         modifier = Modifier,
                         contentPadding = PaddingValues(
-                            horizontal = MaterialTheme.padding.medium,
+                            horizontal = com.lagradost.cloudstream3.skia.SkiaHome.rowMargin(MaterialTheme.padding.medium), // Skia hook
                             vertical = MaterialTheme.padding.extraSmall
                         ),
                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                        horizontalArrangement = Arrangement.spacedBy(com.lagradost.cloudstream3.skia.SkiaHome.posterGap(MaterialTheme.padding.extraSmall)), // Skia hook
                     ) {
                         itemsIndexed(items, key = key) { _, t ->
                             val response = transform(t)
@@ -3480,6 +3482,7 @@ object HomeScreen : Screen {
         selectedAPIName: String?,
         onAction: (HomeAction) -> Unit,
     ) {
+        if (com.lagradost.cloudstream3.skia.SkiaSourcePicker.show(dialog, selectedAPIName, onAction)) return // Skia hook
         AlertDialog(
             containerColor = MaterialTheme.colorScheme.background,
             properties = DialogProperties(usePlatformDefaultWidth = false),

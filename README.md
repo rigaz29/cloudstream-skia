@@ -48,7 +48,9 @@ it changes:
   rounder cards and buttons. Other themes and accent colors from the settings still work.
 - **Home:** full-width artwork with genre chips and a Play button tinted to match it, larger
   row titles with a "See all" button, and more room between posters. Tap the artwork for
-  details or hold it to save the title.
+  details or hold it to save the title. The artwork's color spreads softly over the page.
+- **Sheets:** "See all", the source picker and the long press menu share one round sheet. The
+  source picker shows what each source carries and which one is in use; hold a source to pin it.
 - **Navigation:** a slim floating pill where the open tab shows its name; hold another icon to
   see what it is. The icon at the top left of Home changes the source, edits Home or reloads;
   hold it to go straight to the source list.

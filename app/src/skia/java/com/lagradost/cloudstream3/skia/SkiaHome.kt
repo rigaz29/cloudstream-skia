@@ -7,7 +7,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -89,6 +87,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.toBitmap
 import com.lagradost.cloudstream3.R
+import com.lagradost.cloudstream3.skia.SkiaAmbient.fadeOutBelow
 import com.lagradost.cloudstream3.ui.home.HomeScreen
 import com.lagradost.cloudstream3.ui.quicksearch.QuickSearchFragment
 import com.lagradost.cloudstream3.ui.settings.SettingsFragmentScreen
@@ -139,9 +138,6 @@ object SkiaHome {
     fun reselect(): Boolean =
         reselected.subscriptionCount.value > 0 && reselected.tryEmit(Unit)
 
-    private val chipGlass = Color(0x8C0B0A0A)
-    private val chipLine = Color(0x2EFFFFFF)
-
     /** Page margin of the phone Home and the gap between posters in a row. */
     private val pageMargin = 20.dp
     private val posterSpace = 12.dp
@@ -176,6 +172,7 @@ object SkiaHome {
     @Composable
     fun Top(state: HomeState, onAction: (HomeAction) -> Unit, listState: LazyListState) {
         if (!hasHero(state)) {
+            LaunchedEffect(Unit) { SkiaAmbient.hero = null }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.statusBarsPadding()
@@ -196,10 +193,10 @@ object SkiaHome {
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .fadeOutBelow()
                         .background(MaterialTheme.colorScheme.background)
                         .loading()
                 )
-                BottomFade()
             } else {
                 HeroPager(
                     state = state,
@@ -283,27 +280,6 @@ object SkiaHome {
     }
 
     @Composable
-    private fun BottomFade() {
-        val page = MaterialTheme.colorScheme.background
-        Box(Modifier.fillMaxSize()) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.6f)
-                    .background(
-                        Brush.verticalGradient(
-                            0f to page.copy(alpha = 0f),
-                            0.35f to page.copy(alpha = 0.65f),
-                            0.7f to page.copy(alpha = 0.92f),
-                            1f to page
-                        )
-                    )
-            )
-        }
-    }
-
-    @Composable
     private fun HeroPager(
         state: HomeState,
         listState: LazyListState,
@@ -365,36 +341,51 @@ object SkiaHome {
             HomeAction.ResultAction(SearchResponseAction(response = response, operation = operation))
         )
 
-        Box(Modifier.fillMaxSize().clipToBounds()) {
-            AsyncImage(
-                model = if (hero.isLoading) null else response.backgroundImageRequest(),
-                contentDescription = response.name,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
-                onSuccess = { artwork = it.result.image.toBitmap() },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .let { if (hero.isLoading) it.loading() else it }
-                    .graphicsLayer {
-                        // Parallax while paging: the picture moves slower than the page.
-                        val offset = (pagerState.currentPage - page) +
-                                pagerState.currentPageOffsetFraction
-                        translationX = offset * size.width * 0.35f
-                        // And while Home scrolls. Read here, in the draw phase, so scrolling
-                        // does not recompose the hero.
-                        if (listState.firstVisibleItemIndex == 0) {
-                            translationY = listState.firstVisibleItemScrollOffset * 0.35f
-                        }
+        // The page behind takes the color of the hero that is settling in.
+        if (pagerState.currentPage == page) {
+            LaunchedEffect(response.url, artwork) {
+                val known = SkiaArtwork.cached(response.url)
+                if (known != null) {
+                    SkiaAmbient.hero = known
+                } else if (artwork != null) {
+                    SkiaAmbient.hero = withContext(Dispatchers.Default) {
+                        artwork?.let { SkiaArtwork.strongestHue(response.url, it) }
                     }
-                    .combinedClickable(
-                        role = Role.Image,
-                        onClickLabel = stringResource(R.string.home_more_info),
-                        onLongClick = { act(SearchResponseOperation.Metadata) },
-                        onClick = { act(SearchResponseOperation.Open) }
-                    )
-            )
-            BottomFade()
+                }
+            }
+        }
+
+        Box(Modifier.fillMaxSize().clipToBounds()) {
+            Box(Modifier.fillMaxSize().fadeOutBelow()) {
+                AsyncImage(
+                    model = if (hero.isLoading) null else response.backgroundImageRequest(),
+                    contentDescription = response.name,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    onSuccess = { artwork = it.result.image.toBitmap() },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .let { if (hero.isLoading) it.loading() else it }
+                        .graphicsLayer {
+                            // Parallax while paging: the picture moves slower than the page.
+                            val offset = (pagerState.currentPage - page) +
+                                    pagerState.currentPageOffsetFraction
+                            translationX = offset * size.width * 0.35f
+                            // And while Home scrolls. Read here, in the draw phase, so scrolling
+                            // does not recompose the hero.
+                            if (listState.firstVisibleItemIndex == 0) {
+                                translationY = listState.firstVisibleItemScrollOffset * 0.35f
+                            }
+                        }
+                        .combinedClickable(
+                            role = Role.Image,
+                            onClickLabel = stringResource(R.string.home_more_info),
+                            onLongClick = { act(SearchResponseOperation.Metadata) },
+                            onClick = { act(SearchResponseOperation.Open) }
+                        )
+                )
+            }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -480,8 +471,7 @@ object SkiaHome {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .clip(shape)
-                        .background(if (light) Color(0xB3FFFFFF) else chipGlass)
-                        .border(1.dp, if (light) Color(0x1F000000) else chipLine, shape)
+                        .background(if (light) Color(0x14000000) else Color(0x24FFFFFF))
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
@@ -748,7 +738,7 @@ object SkiaHome {
                 .scale(pressScale(source))
                 .height(36.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f))
                 .clickable(interactionSource = source, indication = null, role = Role.Button) {
                     onClick()
                 }
@@ -809,6 +799,7 @@ object SkiaHome {
     fun StatusBarScrim(listState: LazyListState, state: HomeState) {
         if (!isLayout(PHONE)) return
         val page = MaterialTheme.colorScheme.background
+        val top = SkiaAmbient.top()
         val hasHero = hasHero(state)
         val overPage by remember(listState, hasHero) {
             derivedStateOf {
@@ -837,8 +828,8 @@ object SkiaHome {
                     .windowInsetsTopHeight(WindowInsets.statusBars)
                     .background(
                         Brush.verticalGradient(
-                            0f to page.copy(alpha = 0.95f),
-                            1f to page.copy(alpha = 0.75f)
+                            0f to top.copy(alpha = 0.95f),
+                            1f to top.copy(alpha = 0.75f)
                         )
                     )
             )
@@ -848,8 +839,8 @@ object SkiaHome {
                     .height(28.dp)
                     .background(
                         Brush.verticalGradient(
-                            0f to page.copy(alpha = 0.75f),
-                            1f to page.copy(alpha = 0f)
+                            0f to top.copy(alpha = 0.75f),
+                            1f to top.copy(alpha = 0f)
                         )
                     )
             )

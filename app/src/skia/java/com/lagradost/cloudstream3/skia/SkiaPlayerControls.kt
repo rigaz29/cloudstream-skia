@@ -30,8 +30,8 @@ import kotlinx.coroutines.launch
  * layout is shared with TV. Called from [SkiaUi.stylePlayerTop], phones only.
  */
 object SkiaPlayerControls {
-    private const val GLASS = 0xA60B0A0A.toInt()
-    private const val HAIRLINE = 0x24FFFFFF
+    /** No outline: the scrim already lifts the controls, and lines make them look boxed in. */
+    private const val GLASS = 0x800B0A0A.toInt()
     private const val RIPPLE = 0x33FFFFFF
 
     /** Height of a pill; the row keeps upstream's 60dp, which the subtitle position relies on. */
@@ -89,7 +89,7 @@ object SkiaPlayerControls {
             marginStart = dp(12)
         }
         binding.playerGoBack.apply {
-            background = InsetDrawable(glassCircle(dp(1)), dp(12))
+            background = InsetDrawable(glassCircle(), dp(12))
             setPadding(dp(23), dp(23), dp(23), dp(23))
         }
     }
@@ -97,11 +97,11 @@ object SkiaPlayerControls {
     private fun styleCenter(binding: PlayerCustomLayoutBinding) {
         val dp = binding.dp()
         binding.playerPausePlay.apply {
-            background = glassCircle(dp(1))
+            background = glassCircle()
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         fun seek(button: ImageButton) {
-            button.background = glassCircle(dp(1))
+            button.background = glassCircle()
             button.setPadding(dp(9), dp(9), dp(9), dp(9))
             button.updateLayoutParams {
                 width = dp(60)
@@ -131,7 +131,7 @@ object SkiaPlayerControls {
         val radius = binding.dp()(22).toFloat()
         binding.playerEpisodesButton.background = RippleDrawable(
             ColorStateList.valueOf(RIPPLE),
-            glass(binding.dp()(1)).apply {
+            glass().apply {
                 cornerRadii = floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
             },
             null
@@ -158,8 +158,7 @@ object SkiaPlayerControls {
             fitInPill(dp)
             updateLayoutParams<LinearLayout.LayoutParams> { marginStart = dp(24) }
             backgroundTintList = ColorStateList.valueOf(GLASS)
-            strokeColor = ColorStateList.valueOf(HAIRLINE)
-            strokeWidth = dp(1)
+            strokeWidth = 0
         }
 
         val holder = binding.playerLockHolder
@@ -174,7 +173,7 @@ object SkiaPlayerControls {
         ).forEach { buttons ->
             val pill = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                background = glass(dp(1)).apply { cornerRadius = dp(PILL_DP).toFloat() / 2 }
+                background = glass().apply { cornerRadius = dp(PILL_DP).toFloat() / 2 }
             }
             buttons.forEach {
                 holder.removeView(it)
@@ -212,14 +211,11 @@ object SkiaPlayerControls {
         setPaddingRelative(dp(14), 0, dp(16), 0)
     }
 
-    private fun glass(hairline: Int) = GradientDrawable().apply {
-        setColor(GLASS)
-        setStroke(hairline, HAIRLINE)
-    }
+    private fun glass() = GradientDrawable().apply { setColor(GLASS) }
 
-    private fun glassCircle(hairline: Int): Drawable = RippleDrawable(
+    private fun glassCircle(): Drawable = RippleDrawable(
         ColorStateList.valueOf(RIPPLE),
-        glass(hairline).apply { shape = GradientDrawable.OVAL },
+        glass().apply { shape = GradientDrawable.OVAL },
         null
     )
 
