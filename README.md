@@ -49,8 +49,9 @@ it changes:
 - **Home:** full-width artwork with genre chips and a Play button tinted to match it, larger
   row titles with a "See all" button, and more room between posters. Tap the artwork for
   details or hold it to save the title.
-- **Navigation:** a floating bottom bar with labels. The icon at the top left of Home changes
-  the source, edits Home or reloads; hold it to go straight to the source list.
+- **Navigation:** a slim floating pill where the open tab shows its name; hold another icon to
+  see what it is. The icon at the top left of Home changes the source, edits Home or reloads;
+  hold it to go straight to the source list.
 - **Details page:** taller artwork with the logo or title on it, facts as chips, and a play
   button tinted to match right below. Save, favorite, subscribe and share sit in one row, the
   rest is under More. Season pills replace the season dialog, and episode rows have larger

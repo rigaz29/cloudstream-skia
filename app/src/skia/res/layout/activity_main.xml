@@ -2,7 +2,7 @@
 <!--
     CloudStream Skia override of app/src/main/res/layout/activity_main.xml.
     Same view ids and types as upstream (MainActivity binds them); only the bottom
-    navigation changed: a labeled floating pill (insets: SkiaUi.floatBottomNav).
+    navigation changed: a slim floating pill (its row of tabs and insets: SkiaNavBar).
     Run scripts/skia/drift-check.py after an upstream merge to see upstream edits to port.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -44,15 +44,11 @@
             android:id="@+id/nav_view"
             android:layout_height="@dimen/nav_view_height"
             android:layout_width="0dp"
-            android:layout_marginStart="@dimen/skia_nav_margin"
-            android:layout_marginEnd="@dimen/skia_nav_margin"
-            android:layout_marginBottom="@dimen/skia_nav_margin"
+            android:layout_marginStart="@dimen/skia_nav_margin_side"
+            android:layout_marginEnd="@dimen/skia_nav_margin_side"
+            android:layout_marginBottom="@dimen/skia_nav_margin_bottom"
             android:elevation="8dp"
-            app:labelVisibilityMode="labeled"
-            app:itemPaddingTop="@dimen/skia_nav_item_padding"
-            app:itemPaddingBottom="@dimen/skia_nav_item_padding"
-            app:itemTextAppearanceActive="@style/SkiaNavLabel.Active"
-            app:itemTextAppearanceInactive="@style/SkiaNavLabel"
+            android:minHeight="0dp"
             android:background="@drawable/skia_nav_background"
 
             app:itemIconTint="@color/item_select_color"
