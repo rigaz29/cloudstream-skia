@@ -1638,7 +1638,7 @@ class GeneratorPlayer : FullScreenPlayer() {
 
         val links = viewModel.state.sortLinks(currentQualityProfile)
 
-        val firstAvailableLink = links.firstOrNull { it.shouldUseLink }?.link
+        val firstAvailableLink = com.lagradost.cloudstream3.skia.SkiaLinkPicker.startLink(viewModel.state) ?: links.firstOrNull { it.shouldUseLink }?.link // Skia hook
         if (firstAvailableLink == null) {
             noLinksFound()
             return
@@ -2565,6 +2565,7 @@ class GeneratorPlayer : FullScreenPlayer() {
                 }
             }
 
+            if (com.lagradost.cloudstream3.skia.SkiaLinkPicker.onLinks(viewModel.state) { startPlayer() }) return@observe // Skia hook
             safe {
                 if (!isPlayerActive.get() && viewModel.state.links.any { link ->
                         getLinkPriority(currentQualityProfile, link.first) >=

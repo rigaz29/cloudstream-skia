@@ -30,9 +30,8 @@ object SkiaAmbient {
     var hero by mutableStateOf<FloatArray?>(null)
 
     @Composable
-    private fun glow(): Color {
+    private fun glow(hsl: FloatArray? = hero): Color {
         val page = MaterialTheme.colorScheme.background
-        val hsl = hero
         val target = when {
             hsl == null || hsl[1] < 0.12f -> page
             // Someone who picked the pure black theme wants the pixels off.
@@ -67,8 +66,10 @@ object SkiaAmbient {
     @Composable
     fun top(): Color = glow()
 
+    /** @param hsl the hero on Home, or the title whose page the sheet rises over. */
     @Composable
-    fun sheet(): Color = lerp(MaterialTheme.colorScheme.background, glow(), 0.35f)
+    fun sheet(hsl: FloatArray? = hero): Color =
+        lerp(MaterialTheme.colorScheme.background, glow(hsl), 0.35f)
 
     /** Lets the lower part of a picture run out into whatever is behind it. */
     fun Modifier.fadeOutBelow(): Modifier = this

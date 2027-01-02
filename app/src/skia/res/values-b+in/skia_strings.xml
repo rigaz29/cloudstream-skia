@@ -24,4 +24,14 @@
     <string name="skia_saved">Tersimpan</string>
     <string name="skia_favorite">Favorit</string>
     <string name="skia_more">Lainnya</string>
+    <!-- Choose a link before playing -->
+    <string name="skia_choose_link">Pilih tautan</string>
+    <string name="episode_action_play_mirror">Pilih tautan</string>
+    <string name="skia_links_searching">Mencari tautan…</string>
+    <plurals name="skia_links_so_far">
+        <item quantity="other">%d tautan sejauh ini</item>
+    </plurals>
+    <plurals name="skia_links_found">
+        <item quantity="other">%d tautan</item>
+    </plurals>
 </resources>

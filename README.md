@@ -58,6 +58,9 @@ it changes:
   button tinted to match right below. Save, favorite, subscribe and share sit in one row, the
   rest is under More. Season pills replace the season dialog, and episode rows have larger
   thumbnails.
+- **Choose a link first:** the button beside Play, or a long press on an episode, lists every
+  link with its quality as the source finds them. The player starts on the one you pick and
+  moves on to the next if it fails.
 - **Color from the title:** the details page and the player take their accent from the
   artwork: saved and favorite, links, watched progress, the seek bar and the chosen source.
   Everything else stays crimson, and a primary color picked in Settings always wins.

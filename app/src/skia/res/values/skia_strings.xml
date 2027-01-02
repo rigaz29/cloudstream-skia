@@ -34,4 +34,16 @@
     <string name="skia_saved">Saved</string>
     <string name="skia_favorite">Favorite</string>
     <string name="skia_more">More</string>
+    <!-- Choose a link before playing; takes the place of upstream's "Play mirror" -->
+    <string name="skia_choose_link">Choose link</string>
+    <string name="episode_action_play_mirror">Choose link</string>
+    <string name="skia_links_searching">Looking for links…</string>
+    <plurals name="skia_links_so_far">
+        <item quantity="one">%d link so far</item>
+        <item quantity="other">%d links so far</item>
+    </plurals>
+    <plurals name="skia_links_found">
+        <item quantity="one">%d link</item>
+        <item quantity="other">%d links</item>
+    </plurals>
 </resources>

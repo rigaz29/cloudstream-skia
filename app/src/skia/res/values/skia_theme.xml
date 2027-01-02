@@ -69,6 +69,8 @@
     <dimen name="skia_page_margin">20dp</dimen>
     <dimen name="skia_primary_button_height">52dp</dimen>
     <dimen name="skia_primary_button_radius">26dp</dimen>
+    <!-- Play button: room for the round button beside it -->
+    <dimen name="skia_primary_side_room">62dp</dimen>
     <!-- Half of the 40dp button height: stadium shape -->
     <dimen name="skia_pill_radius">20dp</dimen>
     <dimen name="skia_icon_button">38dp</dimen>

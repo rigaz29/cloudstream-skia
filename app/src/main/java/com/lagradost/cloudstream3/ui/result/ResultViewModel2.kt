@@ -1389,6 +1389,7 @@ class ResultViewModel2 : ViewModel() {
 
                     options.add(txt(markUpToText) to ACTION_MARK_WATCHED_UP_TO_THIS_EPISODE)
                 }
+                com.lagradost.cloudstream3.skia.SkiaLinkPicker.moveUp(options) // Skia hook
                 postPopup(
                     txt(
                         activity?.getNameFull(
@@ -1626,6 +1627,7 @@ class ResultViewModel2 : ViewModel() {
                     return
                 }
 
+                if (com.lagradost.cloudstream3.skia.SkiaLinkPicker.show(action, activity, click.data) { handleAction(click.copy(action = ACTION_PLAY_EPISODE_IN_PLAYER)) }) return // Skia hook
                 activity?.setKey("last_click_action", action.uniqueId())
                 if (action.oneSource) {
                     acquireSingleLink(

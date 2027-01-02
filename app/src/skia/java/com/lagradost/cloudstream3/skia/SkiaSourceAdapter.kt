@@ -15,6 +15,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ui.player.DisplayLink
+import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 
@@ -30,6 +31,23 @@ class SkiaSourceAdapter(
     context: Context,
     private val links: List<DisplayLink>,
 ) : BaseAdapter() {
+    companion object {
+        /** Stream type and, where the name does not already say it, where the link comes from. */
+        fun meta(context: Context, link: ExtractorLink?, name: String): String {
+            val type = when (link?.type) {
+                null -> context.getString(R.string.skia_source_type_file)
+                ExtractorLinkType.M3U8 -> "HLS"
+                ExtractorLinkType.DASH -> "DASH"
+                ExtractorLinkType.VIDEO -> context.getString(R.string.skia_source_type_video)
+                ExtractorLinkType.TORRENT -> "Torrent"
+                ExtractorLinkType.MAGNET -> "Magnet"
+            }
+            val origin = link?.source
+                ?.takeIf { it.isNotBlank() && !name.startsWith(it, ignoreCase = true) }
+            return listOfNotNull(type, origin).joinToString(" · ")
+        }
+    }
+
     private val inflater = LayoutInflater.from(context)
 
     override fun getCount(): Int = links.size
@@ -51,19 +69,7 @@ class SkiaSourceAdapter(
         }
         view.findViewById<TextView>(R.id.skia_source_name).text = name
 
-        val type = when {
-            link == null -> view.context.getString(R.string.skia_source_type_file)
-            else -> when (link.type) {
-                ExtractorLinkType.M3U8 -> "HLS"
-                ExtractorLinkType.DASH -> "DASH"
-                ExtractorLinkType.VIDEO -> view.context.getString(R.string.skia_source_type_video)
-                ExtractorLinkType.TORRENT -> "Torrent"
-                ExtractorLinkType.MAGNET -> "Magnet"
-            }
-        }
-        val origin = link?.source?.takeIf { it.isNotBlank() && !name.startsWith(it, ignoreCase = true) }
-        view.findViewById<TextView>(R.id.skia_source_meta).text =
-            listOfNotNull(type, origin).joinToString(" · ")
+        view.findViewById<TextView>(R.id.skia_source_meta).text = meta(view.context, link, name)
         return view
     }
 

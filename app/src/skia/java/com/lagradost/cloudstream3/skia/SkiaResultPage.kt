@@ -12,21 +12,25 @@ import android.view.ViewTreeObserver
 import android.view.animation.AnimationUtils
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.core.view.updatePaddingRelative
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.ui.DefaultTimeBar
 import com.lagradost.cloudstream3.R
+import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.databinding.FragmentResultBinding
 import com.lagradost.cloudstream3.databinding.FragmentResultSwipeBinding
 import com.lagradost.cloudstream3.mvvm.Resource
 import com.lagradost.cloudstream3.ui.WatchType
+import com.lagradost.cloudstream3.ui.result.EpisodeClickEvent
 import com.lagradost.cloudstream3.ui.result.ResultViewModel2
 import kotlinx.coroutines.launch
 
@@ -47,6 +51,7 @@ object SkiaResultPage {
         fadeInTopBar(fragment, swipe, result)
         revealContent(result)
         overlapTitle(result)
+        chooseLink(fragment, viewModel, result)
         val accentActions = actionRow(fragment, viewModel, swipe, result)
         tintFromArtwork(fragment, viewModel, result, tintSeasons, accentActions)
     }
@@ -279,6 +284,41 @@ object SkiaResultPage {
         viewModel.favoriteStatus.observe(owner) { showFavorite() }
         viewModel.subscribeStatus.observe(owner) { showSubscribe() }
         return { accent -> listOf(save, favorite, subscribe).forEach { it.accent = accent } }
+    }
+
+    /**
+     * Opens the link list for whatever the play button beside it would play. A series that was
+     * not started has no play button; its episodes offer the list on a long press.
+     */
+    private fun chooseLink(
+        fragment: Fragment,
+        viewModel: ResultViewModel2,
+        result: FragmentResultBinding,
+    ) {
+        val button = result.skiaChooseLink
+        val owner = fragment.viewLifecycleOwner
+        val action = SkiaLinkPicker.actionId
+        val playRows =
+            listOf(result.resultResumeProgressHolder, result.resultResumeParent, result.resultPlayParent)
+        val sideRoom = button.resources.getDimensionPixelSize(R.dimen.skia_primary_side_room)
+        fun episode() = viewModel.resumeWatching.value?.result
+            ?: (viewModel.movie.value as? Resource.Success)?.value?.second
+
+        fun show() {
+            val target = episode()
+            button.isVisible =
+                action != null && target != null && target.tvType != TvType.CustomMedia
+            val room = if (button.isVisible) sideRoom else 0
+            playRows.forEach { it.updatePaddingRelative(end = room) }
+        }
+        TooltipCompat.setTooltipText(button, button.contentDescription)
+        button.setOnClickListener {
+            val target = episode() ?: return@setOnClickListener
+            it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+            viewModel.handleAction(EpisodeClickEvent(action ?: return@setOnClickListener, target))
+        }
+        viewModel.resumeWatching.observe(owner) { show() }
+        viewModel.movie.observe(owner) { show() }
     }
 
     /** The page actions that do not have a place of their own in the row. */
