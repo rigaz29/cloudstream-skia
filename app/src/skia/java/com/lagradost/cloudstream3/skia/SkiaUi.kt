@@ -13,7 +13,6 @@ import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.LinearLayout
 import androidx.appcompat.widget.SearchView
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.updateLayoutParams
 import androidx.media3.ui.DefaultTimeBar
@@ -33,33 +32,30 @@ object SkiaUi {
     const val DESCRIPTION_LINES = 4
 
     /**
-     * Player overlay (phone), Nuvio-like: the title block (title, then the source/resolution
-     * line in small muted text) sits bottom-left above the seek bar, and the seek bar is a thin
-     * line without a thumb that thickens while dragged. Done at runtime on upstream's own
-     * views instead of overriding the 1000+ line player layout (shared with TV).
+     * Player overlay (phone): the title block (title, then the source/resolution line in
+     * small muted text) sits beside the back button, out of the way of the subtitles, and the
+     * seek bar is a thin line without a thumb that thickens while dragged. Done at runtime on
+     * upstream's own views instead of overriding the 1000+ line player layout (shared with TV).
      */
     fun stylePlayerTop(binding: PlayerCustomLayoutBinding) {
         if (!isLayout(PHONE)) return
         val res = binding.root.resources
         fun dp(value: Int) = (value * res.displayMetrics.density).toInt()
 
-        // Into the seek bar's own ConstraintLayout, right above the time row: that layout
-        // also holds the (invisible) scrub preview frame, so the bar keeps its height.
+        // Centered on the back button's circle: 46dp high, 17dp from the top, ends at 70dp.
         val column = binding.playerVideoTitleRez.parent as? LinearLayout ?: return
-        (column.parent as? ViewGroup)?.removeView(column)
         column.setPadding(0, 0, 0, 0)
-        column.gravity = Gravity.START
-        binding.playerVideoBar.addView(
-            column,
-            ConstraintLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                bottomToTop = androidx.media3.ui.R.id.exo_position
-                marginStart = dp(24)
-                marginEnd = dp(24)
-                bottomMargin = dp(6)
-            }
-        )
+        column.minimumHeight = dp(46)
+        column.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        column.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            topMargin = dp(17)
+            marginStart = dp(82)
+            marginEnd = dp(24)
+        }
+        // The filler label has the top right corner; keep it below the title.
+        binding.playerEpisodeFillerHolder.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            topMargin = dp(72)
+        }
 
         // Title above the source line.
         column.removeView(binding.playerVideoTitleHolder)

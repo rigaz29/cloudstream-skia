@@ -62,8 +62,8 @@ it changes:
   artwork: saved and favorite, links, watched progress, the seek bar and the chosen source.
   Everything else stays crimson, and a primary color picked in Settings always wins.
 - **Player:** controls on dark glass that stay readable over bright scenes, with the bottom
-  buttons grouped in pills by what they do. The title sits on the left with the source and
-  resolution, and the source list shows the quality, stream type and origin of every link.
+  buttons grouped in pills by what they do. The title sits at the top beside the back
+  button, clear of the subtitles, and the source list shows the quality, stream type and origin of every link.
 - **Search and Library:** page titles, a larger search field, a line that shows how many
   sources have answered, and the library lists as pills at the top.
 
