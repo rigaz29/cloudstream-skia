@@ -123,12 +123,13 @@ object SkiaUi {
         binding.root.findViewById<DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)
             ?.let(::styleTimeBar)
         stylePlayerOverlays(binding)
+        SkiaPlayerControls.style(binding)
     }
 
     /**
      * Player pieces that sit straight on the video get a backing, so they read over bright
-     * scenes: the buffering spinner, the volume/brightness levels, the lone Lock button while
-     * the controls are locked. The episode list panel gets the side panel's round corners.
+     * scenes: the buffering spinner and the volume/brightness levels. The episode list panel
+     * gets the side panel's round corners. The buttons are in [SkiaPlayerControls].
      */
     private fun stylePlayerOverlays(binding: PlayerCustomLayoutBinding) {
         val res = binding.root.resources
@@ -181,18 +182,6 @@ object SkiaUi {
             setTextColor(ContextCompat.getColor(context, R.color.skia_ground))
             stateListAnimator = android.animation.AnimatorInflater
                 .loadStateListAnimator(context, R.animator.skia_press)
-        }
-
-        // While locked, upstream hides every bottom button except Lock.
-        val lock = binding.playerLock
-        val backing = ColorStateList.valueOf(0x990B0A0A.toInt())
-        val none = ColorStateList.valueOf(0)
-        lock.viewTreeObserver.addOnGlobalLayoutListener {
-            val locked = !binding.playerLockHolder.isVisible
-            val wanted = if (locked) backing else none
-            if (lock.backgroundTintList?.defaultColor != wanted.defaultColor) {
-                lock.backgroundTintList = wanted
-            }
         }
     }
 

@@ -11,7 +11,7 @@ feels on phones; everything else is CloudStream, merged from upstream every day.
 [Release notes](https://github.com/rigaz29/cloudstream-skia/releases/tag/pre-release)
 
 <p>
-  <img src=".github/images/skia/details.jpg" alt="Details page with season and episode list" width="32%">
+  <img src=".github/images/skia/details.jpg" alt="Details page of a series" width="32%">
   <img src=".github/images/skia/search.jpg" alt="Search page with results from a source" width="32%">
   <img src=".github/images/skia/library.jpg" alt="Library page with list tabs" width="32%">
 </p>
@@ -55,9 +55,9 @@ it changes:
   button tinted to match right below. Save, favorite, subscribe and share sit in one row, the
   rest is under More. Season pills replace the season dialog, and episode rows have larger
   thumbnails.
-- **Player:** the title on the left with the source and resolution in a pill, round backings
-  for the center controls, and a source list that shows the quality, stream type and origin
-  of every link.
+- **Player:** controls on dark glass that stay readable over bright scenes, with the bottom
+  buttons grouped in pills by what they do. The title sits on the left with the source and
+  resolution, and the source list shows the quality, stream type and origin of every link.
 - **Search and Library:** page titles, a larger search field, a line that shows how many
   sources have answered, and the library lists as pills at the top.
 
